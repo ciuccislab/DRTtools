@@ -1,0 +1,63 @@
+{
+  "diagnostics": {
+    "lambda_selection": {
+      "at_boundary": false,
+      "effective_method": "custom",
+      "fallback_reason": "",
+      "lambda": 0.001,
+      "n_local_minima": 0,
+      "requested_method": "custom"
+    },
+    "noise_diagnostics": {
+      "data_used": "Combined Re-Im Data",
+      "q_bar": 24.278684399306805,
+      "q_im": 24.278684399306805,
+      "q_re": 24.278684399306805,
+      "sigma_im": 0.2029492380473458,
+      "sigma_re": 0.2029492380473458,
+      "source": "estimated",
+      "w_im": 1.0,
+      "w_re": 1.0
+    },
+    "warnings": [],
+    "window_fractions": {
+      "extension_fraction_1/f_fast": 0.0,
+      "extension_fraction_1/f_slow": 0.0,
+      "extrapolated_fraction_1/(2\u03c0f)_fast": 0.0,
+      "extrapolated_fraction_1/(2\u03c0f)_slow": 0.0
+    }
+  },
+  "impedance_unit": "\u03a9 cm\u00b2",
+  "inductance": 2.0014342606255965e-05,
+  "lambda": 0.001,
+  "method": "simple",
+  "package_version": "2.4.3",
+  "resistance": 6.900299619082727,
+  "run_options": {
+    "adaptive_lambda_interval": false,
+    "coeff": 0.5,
+    "cv_type": "custom",
+    "data_used": "Combined Re-Im Data",
+    "der_used": "1st order",
+    "fallback_on_boundary": "auto",
+    "induct_used": 1,
+    "lambda_expansion_factor": 100.0,
+    "lambda_interval": [
+      1e-08,
+      100.0
+    ],
+    "lambda_max_expansions": 3,
+    "output_tau_density": 10,
+    "rbf_type": "Gaussian",
+    "reg_param": 0.001,
+    "shape_control": "FWHM Coefficient",
+    "sigma_n": null,
+    "tau_extension": [
+      0.0,
+      0.0
+    ],
+    "tau_grid": null,
+    "tau_mode": "1/f"
+  },
+  "timestamp": "2026-11-28T11:51:16+00:00"
+}

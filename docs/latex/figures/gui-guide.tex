@@ -1,0 +1,49 @@
+% Full-window guides; the annotation letters are defined in the two TikZ files.
+\clearpage
+\newgeometry{margin=14mm,headsep=5mm,footskip=8mm}
+\begin{landscape}
+\noindent\begin{minipage}{\linewidth}
+\centering
+\begin{minipage}{.83\linewidth}
+\centering\input{figures/gui-overview.tex}
+\end{minipage}
+\captionof{figure}{DRTtools 2.1.5: the full window and its main controls.}
+\label{fig:gui}
+\smallskip
+{\small\renewcommand{\arraystretch}{1.04}
+\begin{tabularx}{.96\linewidth}{@{}P{6mm}Y P{6mm}Y@{}}
+\textbf{A} & \textbf{Settings.} Import data and choose the DRT fit settings.
+& \textbf{E} & \textbf{Export.} Save DRT results, fitted EIS or the current figure.\\
+\textbf{B} & \textbf{RBF Options.} Set the basis-width convention and shape value.
+& \textbf{F} & \textbf{Status and selection.} Read fit messages; choose manual or automatic regularization.\\
+\textbf{C} & \textbf{Run.} Start Simple DRT, Bayesian DRT or Hilbert Transform.
+& \textbf{G} & \textbf{$\tau$ grid.} Choose the grid policy; inspect its bounds, density and margins.\\
+\textbf{D} & \textbf{Peak Analysis.} Set the Gaussian peak count and fit the profiles.
+& \textbf{H} & \textbf{View tabs.} Select data, fitted impedance, residuals, DRT or BHT scores.\\
+\end{tabularx}}
+\end{minipage}
+\clearpage
+\noindent\begin{minipage}{\linewidth}
+\centering
+\begin{minipage}{.83\linewidth}
+\centering\input{figures/gui-settings.tex}
+\end{minipage}
+\captionof{figure}{Settings in the full DRTtools window. The letters follow the controls from top to bottom.}
+\label{fig:settings}
+\smallskip
+{\small\renewcommand{\arraystretch}{1.04}
+\begin{tabularx}{.96\linewidth}{@{}P{6mm}Y P{6mm}Y@{}}
+\textbf{A} & \textbf{Data File.} Import a text or MAT spectrum.
+& \textbf{F} & \textbf{Inductance.} Omit or fit $L$, or discard the leading inductive points.\\
+\textbf{B} & \textbf{Imaginary Column.} Take the sign of the third column from the header, or read it as $Z''$ or $-Z''$.
+& \textbf{G} & \textbf{Derivative Order.} Select the order of the regularization penalty.\\
+\textbf{C} & \textbf{DRT Type.} Choose the plotted coordinate and density.
+& \textbf{H} & \textbf{Regularization ($\lambda$).} Enter the manual penalty weight.\\
+\textbf{D} & \textbf{Discretization.} Choose an RBF or piecewise linear basis.
+& \textbf{I} & \textbf{Bayesian Samples.} Set the HMC transition count before burn-in is removed.\\
+\textbf{E} & \textbf{Fitted Data.} Fit real, imaginary or combined impedance data.
+& & \\
+\end{tabularx}}
+\end{minipage}
+\end{landscape}
+\restoregeometry

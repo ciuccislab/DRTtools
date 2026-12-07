@@ -1,0 +1,586 @@
+[
+  {
+    "id": "C01",
+    "label": "Interior single RC",
+    "stratum": "interior_control",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.0001,
+        "apex_frequency_Hz": 1591.5494309189535
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 10.0,
+    "target_in_fast_collocation_gap": false,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C01.csv",
+    "csv_sha256": "84744ef542c11f30696e421cbd7b3fa5e96d2aa090d2af100050f4fd8f88ed67"
+  },
+  {
+    "id": "C02",
+    "label": "Interior weak RC plus slow RC",
+    "stratum": "interior_control",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 0.1,
+        "tau_s": 0.0001,
+        "apex_frequency_Hz": 1591.5494309189535
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 10.0,
+    "target_in_fast_collocation_gap": false,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C02.csv",
+    "csv_sha256": "c5fc3532ae559a96615b30f02e6064241d2bb57825f92c4f8f88073324275d19"
+  },
+  {
+    "id": "C03",
+    "label": "Near fast edge, still inside collocation centers",
+    "stratum": "interior_control",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 2e-05,
+        "apex_frequency_Hz": 7957.7471545947665
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 2.0,
+    "target_in_fast_collocation_gap": false,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C03.csv",
+    "csv_sha256": "6cf3dcc9610f2823ffe0ff58668b903c15ccac0e2fa945af21813069d5239b36"
+  },
+  {
+    "id": "C04",
+    "label": "Exactly at first collocation center",
+    "stratum": "grid_edge",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 1e-05,
+        "apex_frequency_Hz": 15915.494309189533
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 1.0,
+    "target_in_fast_collocation_gap": false,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C04.csv",
+    "csv_sha256": "763374d9f7506fdb9214f68ef1939c47f448592d92c8c0daa1f564cd84c78506"
+  },
+  {
+    "id": "C05",
+    "label": "Fast gap, q=0.50",
+    "stratum": "fast_gap_position",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 5e-06,
+        "apex_frequency_Hz": 31830.988618379066
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.5,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C05.csv",
+    "csv_sha256": "747a69c3bcf7adcb71bddae8295cb5da7c26b7d313acdc6ad7eb78b2897c9f98"
+  },
+  {
+    "id": "C06",
+    "label": "Fast gap, q=0.25",
+    "stratum": "fast_gap_position",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C06.csv",
+    "csv_sha256": "80d0a8a9e973cd04b8c01f7ccae89e60276f9bab8fe65830788ba66c269c380e"
+  },
+  {
+    "id": "C07",
+    "label": "Fast gap, q=0.16; apex just inside measured band",
+    "stratum": "fast_gap_position",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 1.6e-06,
+        "apex_frequency_Hz": 99471.83943243459
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.16,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C07.csv",
+    "csv_sha256": "e6750793fcb66549d88e18f2bc9cb5988c762d1a358b3438fc8b3b8eedd91c10"
+  },
+  {
+    "id": "C08",
+    "label": "Fast gap, equal RC resistances",
+    "stratum": "fast_gap_amplitude",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C08.csv",
+    "csv_sha256": "d895a582f7ac759a9a751dbe8b03d44cff7270577de008f6cb1b137af8479f0b"
+  },
+  {
+    "id": "C09",
+    "label": "Fast gap, resistance ratio 1:10",
+    "stratum": "fast_gap_amplitude",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 1.0,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C09.csv",
+    "csv_sha256": "b8a49a3487b097b9622013de96a4eeff985385f677691388f60535b2f210bab8"
+  },
+  {
+    "id": "C10",
+    "label": "Fast gap, resistance ratio 1:100",
+    "stratum": "fast_gap_amplitude",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 0.1,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C10.csv",
+    "csv_sha256": "5fc41f913b959f395bc2d05a0536c040316529264fd18b6f83bde31d8e47e057"
+  },
+  {
+    "id": "C11",
+    "label": "Fast gap, resistance ratio 1:1000",
+    "stratum": "fast_gap_amplitude",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 0.01,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C11.csv",
+    "csv_sha256": "bc79de219aa3bf84e91c37ce1f9563bc99afe10a4936debdc9f98c1cba38eaa4"
+  },
+  {
+    "id": "C12",
+    "label": "Weak fast RC, noise SD 0.001 Ohm",
+    "stratum": "fast_gap_noise",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 0.1,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.001,
+    "seed": 2026112401,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": 100.0,
+    "target_apex_imaginary_SNR": 50.0,
+    "csv_file": "data/C12.csv",
+    "csv_sha256": "37b4721e74975d6ac2d3afc1b15198693f6fdfa11176ff289f73ddd1d30a9e0f"
+  },
+  {
+    "id": "C13",
+    "label": "Weak fast RC, noise SD 0.005 Ohm",
+    "stratum": "fast_gap_noise",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 0.1,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.005,
+    "seed": 2026112402,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": 20.0,
+    "target_apex_imaginary_SNR": 10.0,
+    "csv_file": "data/C13.csv",
+    "csv_sha256": "0abd3a93806c7fba8f9c35f6677fe474ed19efc70dc7c6e45fd2767533d399f6"
+  },
+  {
+    "id": "C14",
+    "label": "Weak fast RC, noise SD 0.020 Ohm",
+    "stratum": "fast_gap_noise",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 0.1,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.02,
+    "seed": 2026112403,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": 5.0,
+    "target_apex_imaginary_SNR": 2.5,
+    "csv_file": "data/C14.csv",
+    "csv_sha256": "a099ebe6fca51d86f792824ec06646f7bfab75fc961f135dc5966870561af104"
+  },
+  {
+    "id": "C15",
+    "label": "Sparse sampling, 6 points/decade",
+    "stratum": "fast_gap_density",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 1.0,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 31,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C15.csv",
+    "csv_sha256": "3fd57a8310e8b07aed1dd98dceda5fe26f510e403c6cc110cb3a8f1fde84c287"
+  },
+  {
+    "id": "C16",
+    "label": "Dense sampling, 30 points/decade",
+    "stratum": "fast_gap_density",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 1.0,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.01
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 151,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C16.csv",
+    "csv_sha256": "11036d52d559e785fd78e4f247252ab5ed4754b0eeb89c458a74a3cc2c11aa52"
+  },
+  {
+    "id": "C17",
+    "label": "Fast RC plus nearby stronger RC, 0.90 decade separation",
+    "stratum": "fast_gap_overlap",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 1.0,
+        "tau_s": 2.5e-06,
+        "apex_frequency_Hz": 63661.97723675813
+      },
+      {
+        "R_ohm": 10.0,
+        "tau_s": 2e-05
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 0.25,
+    "target_in_fast_collocation_gap": true,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C17.csv",
+    "csv_sha256": "31f3ffdfdff896b303ac9c4773171d7891b7d3aebcfd513f62eb079c4f3c5930"
+  },
+  {
+    "id": "C18",
+    "label": "Slow in-band control",
+    "stratum": "slow_in_band_control",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 0.1,
+        "apex_frequency_Hz": 1.5915494309189535
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": true,
+    "q_fast": 10000.0,
+    "target_in_fast_collocation_gap": false,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C18.csv",
+    "csv_sha256": "1a586db3a34b60500b6d2de5224d39fa04df81c80f44941bed199c8d60e9ef62"
+  },
+  {
+    "id": "C19",
+    "label": "Fast apex outside measured band",
+    "stratum": "offband_fast_control",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 1e-06,
+        "apex_frequency_Hz": 159154.94309189534
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": false,
+    "q_fast": 0.09999999999999999,
+    "target_in_fast_collocation_gap": false,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C19.csv",
+    "csv_sha256": "bbbf3036f4be7f78a9dbc1e4f2157034850f03e1f03e1cc9446c579c47f3e70d"
+  },
+  {
+    "id": "C20",
+    "label": "Slow apex and center outside original range",
+    "stratum": "offband_slow_control",
+    "R_inf_ohm": 2.0,
+    "L_H": 0.0,
+    "target_index": 0,
+    "components": [
+      {
+        "R_ohm": 10.0,
+        "tau_s": 3.0,
+        "apex_frequency_Hz": 0.05305164769729845
+      }
+    ],
+    "f_min_Hz": 1.0,
+    "f_max_Hz": 100000.0,
+    "n_points": 101,
+    "noise_sd_per_component_ohm": 0.0,
+    "seed": null,
+    "target_apex_in_measured_band": false,
+    "q_fast": 300000.0,
+    "target_in_fast_collocation_gap": false,
+    "target_R_to_noise_sd": null,
+    "target_apex_imaginary_SNR": null,
+    "csv_file": "data/C20.csv",
+    "csv_sha256": "365a003a4be2d8baeae792946ffd76476e23db76e32f8ba3ea2ddef10f3c54e6"
+  }
+]

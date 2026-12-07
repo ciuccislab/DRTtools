@@ -1,48 +1,55 @@
-function [out_gamma, freq_fine] = map_array_to_gamma(freq_map, freq_coll, x, epsilon, rbf_type)
+function [gamma, tau_eval] = map_array_to_gamma(tau_eval, tau_basis, x, epsilon, rbf_type)
+%MAP_ARRAY_TO_GAMMA Evaluate the DRT from its basis coefficients.
+%   [GAMMA, TAU_EVAL] = MAP_ARRAY_TO_GAMMA(TAU_EVAL, TAU_BASIS, X, EPSILON,
+%   RBF_TYPE) returns gamma(ln tau) [ohm] at the relaxation times TAU_EVAL
+%   [s], one row per evaluation point:
+%
+%     gamma(u) = sum_m X(m,:) * phi(EPSILON*(u - ln TAU_BASIS(m))),  u = ln tau.
+%
+%   X has one row per basis node (a vector, or one column per coefficient
+%   set, e.g. posterior draws). For 'Piecewise linear' the coefficients are
+%   nodal values of the hat interpolant, which is zero outside
+%   [min(TAU_BASIS), max(TAU_BASIS)]; EPSILON is not used. TAU_BASIS may be
+%   in either order. The second output returns TAU_EVAL unchanged.
+%
+%   TAU_EVAL and TAU_BASIS must hold real, finite, positive times, and
+%   EPSILON (for the RBF bases) must be a real finite positive scalar;
+%   anything else raises DRTtools:InvalidDRTCoefficients with a message
+%   that names the argument. All may be of any real numeric class; the
+%   evaluation is in double.
+%
+%   See also FIT_DRT, DRT_KERNELS, DRT_DISPLAY.
 
-%   this function map x, i.e., the magnitude at the specific frequency, to 
-%   gamma, i.e., the DRT profile. rbf refer to the discretization function. 
-%   on multiplying rbf function with x, one can obtain the gamma profile.
-
-%   choose among positive definite RBFs
-%   choose a function from a switch
-    switch rbf_type
-        case 'Gaussian'
-            rbf = @(y, y0) exp(-(epsilon*(y-y0)).^2);
-        case 'C0 Matern'
-            rbf = @(y, y0)  exp(-abs(epsilon*(y-y0)));
-        case 'C2 Matern'
-            rbf = @(y, y0)  exp(-abs(epsilon*(y-y0))).*(1+abs(epsilon*(y-y0)));
-        case 'C4 Matern'
-            rbf = @(y, y0)  1/3*exp(-abs(epsilon*(y-y0))).*(3+3*abs(epsilon*(y-y0))+abs(epsilon*(y-y0)).^2);
-        case 'C6 Matern'
-            rbf = @(y, y0)  1/15*exp(-abs(epsilon*(y-y0))).*(15+15*abs(epsilon*(y-y0))+6*abs(epsilon*(y-y0)).^2+abs(epsilon*(y-y0)).^3);
-        case 'Inverse quadratic'
-            rbf = @(y, y0)  1./(1+(epsilon*(y-y0)).^2);
-        case 'Inverse quadric'
-            rbf = @(y, y0)  1./sqrt(1+(epsilon*(y-y0)).^2);
-        case 'Cauchy'
-            rbf = @(y, y0)  1./(1+abs(epsilon*(y-y0))); 
-        case 'Piecewise linear'
-            out_gamma = x;
-            freq_fine = freq_coll';
-            return
-
-        otherwise
-            warning('Unexpected RBF input');
+    check_times(tau_eval, 'tau_eval');
+    check_times(tau_basis, 'tau_basis');
+    if isvector(x) && numel(x) == numel(tau_basis)
+        x = x(:);
     end
-    % end of switch
-
-    freq_fine = freq_map;
-    y0 = -log(freq_coll);
-    out_gamma = zeros(size(freq_map))';
-
-    for iter_freq_map = 1: numel(freq_map)
-
-        freq_map_loc = freq_map(iter_freq_map);
-        y = -log(freq_map_loc);
-        out_gamma(iter_freq_map) = x'*rbf(y, y0);
-
+    if ~isnumeric(x) || ~isreal(x) || size(x, 1) ~= numel(tau_basis) || ...
+            any(~isfinite(x(:)))
+        error('DRTtools:InvalidDRTCoefficients', ['DRT coefficients must be finite ' ...
+            'and real, with one row per basis node.']);
     end
+    u = log(double(tau_eval(:)));
+    [u_basis, order] = sort(log(double(tau_basis(:))));
+    x = double(x(order, :));
 
+    kernel = drt_kernels(rbf_type);
+    if strcmp(kernel.name, 'Piecewise linear')
+        gamma = interp1(u_basis, x, u, 'linear', 0);
+        gamma = reshape(gamma, numel(u), size(x, 2));
+    else
+        epsilon = check_number(epsilon, 'epsilon', 'DRTtools:InvalidDRTCoefficients', ...
+            'a real finite positive scalar', @(v) isscalar(v) && isfinite(v) && v > 0);
+        gamma = kernel.phi(epsilon*(u - u_basis.'))*x;
+    end
+end
+
+
+function check_times(tau, name)
+% A logarithm of a complex, negative or zero time is not a relaxation time.
+    if ~isnumeric(tau) || ~isreal(tau) || any(~isfinite(tau(:)) | tau(:) <= 0)
+        error('DRTtools:InvalidDRTCoefficients', ['%s must hold real, finite, ' ...
+            'positive relaxation times [s].'], name);
+    end
 end
