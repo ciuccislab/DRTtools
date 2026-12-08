@@ -142,7 +142,7 @@ function reset_axes(ax)
     cla(ax);
     axis(ax, 'normal');
     axis(ax, 'auto');
-    % FontUnits: the legacy .fig stores normalized axes fonts
+    % FontUnits: the .fig stores normalized axes fonts
     set(ax, 'XScale', 'linear', 'YScale', 'linear', 'XTickMode', 'auto', ...
         'XTickLabelMode', 'auto', 'YTickMode', 'auto', 'YTickLabelMode', 'auto', ...
         'XMinorTick', 'off', 'XTickLabelRotation', 0, 'FontUnits', 'points');
@@ -393,7 +393,7 @@ function handle = plot_curve(ax, x, y, colour, style, varargin)
 end
 
 
-% Opaque band between LOWER and UPPER (replaces the legacy ciplot).
+% Opaque band between LOWER and UPPER.
 function handle = plot_band(ax, x, lower, upper, colour)
 
     handle = fill(ax, [x(:); flipud(x(:))], [lower(:); flipud(upper(:))], colour, ...

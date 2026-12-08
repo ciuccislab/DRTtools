@@ -9,7 +9,7 @@ function [A_re, A_im] = assemble_A(freq, tau_basis, epsilon, rbf_type)
 %     A_re(n,2+m) + i*A_im(n,2+m) = int phi_m(u) / (1 + i*omega_n*exp(u)) du,
 %
 %   with u = ln(tau/1 s) and omega_n = 2*pi*FREQ(n). The columns of L and
-%   R_inf are returned as zeros, as in 2.0.10; the caller sets A_re(:,2) = 1
+%   R_inf are returned as zeros; the caller sets A_re(:,2) = 1
 %   and, when the inductance is fitted, A_im(:,1) = omega.
 %
 %   RBF columns, phi_m(u) = phi(EPSILON*(u - ln tau_m)), use a fixed-node
@@ -52,8 +52,9 @@ function [G_re, G_im] = reused_rbf_columns(log_omega, log_tau, epsilon, kernel)
 % the kernel, and RBF_COLUMNS computes it element by element, so a column
 % computed before is the column computed now, to the bit. The grid check of
 % FIT_DRT refits on the nodes of the fit plus nodes past both ends (same
-% frequencies and shape factor): only the added columns are computed then,
-% which was half the cost of a default fit with the check. The last call
+% frequencies and shape factor): only the added columns are computed then
+% (computing them all would be half the cost of a default fit with the
+% check). The last call
 % is kept (frequencies, EPSILON, kernel name, nodes and columns); any other
 % frequencies, EPSILON or kernel compute every column.
     persistent last

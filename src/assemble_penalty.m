@@ -81,7 +81,7 @@ end
 
 function block = rbf_block(u, epsilon, gram)
 % Entries depend only on b = epsilon*|u_n - u_m|. On a grid uniform in u
-% (to round-off, as in 2.0.10) the matrix is Toeplitz.
+% (to round-off) the matrix is Toeplitz.
     N = numel(u);
     step = (u(end) - u(1))/(N - 1);
     if max(abs(u - (u(1) + (0:N-1).'*step))) <= 16*eps(max(1, max(abs(u))))

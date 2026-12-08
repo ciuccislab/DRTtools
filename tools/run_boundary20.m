@@ -1,13 +1,13 @@
 function T = run_boundary20(out_file)
-%RUN_BOUNDARY20 Run the Boundary-20 spectra through the reviewed workflows.
+%RUN_BOUNDARY20 Run the Boundary-20 spectra through the study's workflows.
 %   T = RUN_BOUNDARY20 fits the twenty Boundary-20 spectra
-%   (tests/fixtures/boundary20, Yuhao's boundary study of DRTtools 2.1.3)
-%   with the workflows of that study, scores the target component of each
+%   (tests/fixtures/boundary20, the boundary study) with the workflows
+%   of that study, scores the target component of each
 %   fit with the study's rule (tests/helpers/boundary20_score.m), and writes
-%   the table to tests/fixtures/boundary20/native_2.1.4.csv. The columns up
-%   to 'penalty' are those of native_2.1.3.csv, computed in the same way
-%   (reference script run_b20.m of the review), so the two files can be
-%   compared row by row.
+%   the table to tests/fixtures/boundary20/native_gridcheck.csv. The columns up
+%   to 'penalty' are those of native_fits.csv, computed in the same way
+%   (the workflows of the study), so the two files can be compared row
+%   by row.
 %
 %   T = RUN_BOUNDARY20(OUT_FILE) writes to OUT_FILE instead; OUT_FILE = ''
 %   writes nothing.
@@ -26,12 +26,12 @@ function T = run_boundary20(out_file)
 %     char       'characteristic_time' (tau = 1/(2*pi*f))
 %     auto_ext   the default grid with extend_on_edge_peak = true in
 %                FIT_DRT; under cv_* the lambda chosen on the default grid
-%                is reused for the refit (the route of 2.1.3)
+%                is reused for the refit
 %     auto_resel cv_* only: extend_on_edge_peak = true in the fit_opts of
 %                SELECT_LAMBDA_CV, so that the grid is extended before the
-%                search and lambda is selected on the extended grid (2.1.4)
+%                search and lambda is selected on the extended grid
 %
-%   Columns added after those of native_2.1.3.csv:
+%   Columns added after those of native_fits.csv:
 %     grid_check         verdict of diagnostics.grid_check of the final
 %                        fit: 'ok', 'flagged' or 'not run'
 %     grid_check_side    'fast', 'slow', 'fast and slow' or '' (not flagged)
@@ -54,7 +54,7 @@ function T = run_boundary20(out_file)
     root = fileparts(fileparts(mfilename('fullpath')));
     folder = fullfile(root, 'tests', 'fixtures', 'boundary20');
     if nargin < 1
-        out_file = fullfile(folder, 'native_2.1.4.csv');
+        out_file = fullfile(folder, 'native_gridcheck.csv');
     end
     addpath(fullfile(root, 'src'));
     addpath(fullfile(root, 'tests', 'helpers'));
@@ -124,11 +124,12 @@ function T = run_boundary20(out_file)
 end
 
 function row = score_row(cs, flow, grid, fit, sel)
-% One table row: the columns of native_2.1.3.csv, then the 2.1.4 columns.
+% One table row: the columns of native_fits.csv, then the grid-check
+% columns.
     s = boundary20_score(fit, cs);
     d = fit.diagnostics;
 
-    % Edge statistics as in the review's run_b20.m, on the fit's own grid.
+    % Edge statistics as in the study, on the fit's own grid.
     edge = log10([min(fit.tau_basis), max(fit.tau_basis)]);
     [~, fwhm] = compute_epsilon(fit.tau_basis, fit.coeff_value, fit.rbf_type, ...
         fit.shape_control);
@@ -158,7 +159,7 @@ function row = score_row(cs, flow, grid, fit, sel)
         bd = sel.boundary;
     end
 
-    % 2.1.4 diagnostics.
+    % Grid-check and extension diagnostics.
     check = 'not run';
     side = '';
     ratio = NaN;

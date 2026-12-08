@@ -22,7 +22,7 @@ function [freq, Z] = lib_data(testCase)
     Z = complex(ds.Z_re, ds.Z_im);
 end
 
-%% map_array_to_gamma (ported from test_map_array_to_gamma)
+%% map_array_to_gamma
 
 function testGaussianUnitCoefficientPeaksAtBasisNode(testCase)
     tau_basis = logspace(-4, 2, 13).';
@@ -64,7 +64,7 @@ function testPiecewiseLinearInterpolatesKnownLinearLogTauProfile(testCase)
 end
 
 function testPiecewiseLinearIsZeroOutsideSupport(testCase)
-    % 2.0.10 refused to evaluate here; the hat interpolant is zero there.
+    % Outside the nodes the hat interpolant is zero.
     tau_basis = [1e-3; 1e-2; 1e-1; 1];
     gamma = map_array_to_gamma([5e-4; 2e-3; 3], tau_basis, ones(4, 1), 1, ...
         'Piecewise linear');
@@ -103,7 +103,7 @@ function testSixDisplayTypes(testCase)
     tau = logspace(-6, 2, 400).';
     gamma = 3*exp(-(log(tau/1e-2)).^2/2);
     f_char = 1./(2*pi*tau);
-    % Formulas and labels of the 2.0.10 export (format_drt_export) and GUI.
+    % Formulas and labels of the export and the GUI.
     expected = {tau, gamma; f_char, gamma; tau, gamma./tau; f_char, gamma./f_char; ...
         1./tau, gamma; 1./tau, gamma.*tau};
     y_labels = {'\gamma(ln \tau) / \Omega', '\gamma(ln \tau) / \Omega', ...
@@ -126,8 +126,7 @@ function testSixDisplayTypes(testCase)
     testCase.verifyError(@() drt_display(tau, gamma, 7), 'DRTtools:InvalidDRTType');
 end
 
-%% fit_drt (ported from test_reconstruction, test_solver_conditioning,
-%% test_active_mask, test_noise_scale, test_data_weighting)
+%% fit_drt
 
 function testZarcDefaultFit(testCase)
     [freq, Z] = make_zarc_data();
@@ -257,8 +256,8 @@ function testInputOrderNormalizesToSameSolution(testCase)
 end
 
 function testCleanZarcMatchesUnscaledQuadprogFormulation(testCase)
-    % The normal-equation QP that the legacy code and 2.0.10 before
-    % hardening solved, built independently from the public matrices.
+    % The unscaled normal-equation QP of the same problem, built
+    % independently from the public matrices.
     [freq, Z] = make_zarc_data();
     result = fit_drt(freq, Z, struct());
     [A_re, A_im] = assemble_A(freq, result.tau_basis, result.epsilon, 'Gaussian');
@@ -314,11 +313,9 @@ function testAllModeAndInductanceMasks(testCase)
 end
 
 function testNoiseFreeRcTo5MHzWithAndWithoutInductance(testCase)
-    % Acceptance test V1 of the 2.1.6 assessment: a noise-free RC at 152
-    % frequencies from 5 MHz to 20 Hz, with L = 0 and L = 2e-7 H in the
-    % data, fitted with inductance on and off on both named grids. The
-    % verification report found a nonfinite result in pyDRTtools here;
-    % fit_drt gives finite results.
+    % A noise-free RC at 152 frequencies from 5 MHz to 20 Hz, with L = 0
+    % and L = 2e-7 H in the data, fitted with inductance on and off on both
+    % named grids: fit_drt gives finite results.
     quiet(testCase);
     freq = logspace(log10(5e6), log10(20), 152).';
     for L = [0, 2e-7]
@@ -391,8 +388,9 @@ end
 function testNoiseExcludesRegularizationBias(testCase)
     % On the exact two-RC spectrum at lambda = 1e-2 (2nd order, [1e-7, 100] s,
     % 10 per decade) the residual is smoothing bias: sigma from the fit
-    % residual was 0.505 ohm, the low-bias reference gives below 0.1 ohm. On
-    % the noisy data_ZARC.csv the estimate stays at the noise, about 0.55 ohm.
+    % residual would be 0.505 ohm, the low-bias reference gives below 0.1
+    % ohm. On the noisy data_ZARC.csv the estimate stays at the noise, about
+    % 0.55 ohm.
     % lambda itself is unchanged: the MAP equals the fit at the same lambda.
     quiet(testCase);
     samples = fullfile(testCase.TestData.root, 'import file samples');
@@ -418,8 +416,9 @@ function testNoiseEstimateDoesNotDependOnInductanceColumn(testCase)
     % ZARC without inductance on [1e-3, 1e5] Hz with noise of std 0.01 ohm
     % on Z' and Z''. Fitting L (which comes out near zero) must not change
     % sigma_noise: lambda_ref is scaled by the DRT columns only. With the
-    % inductance column 2*pi*f in that scale the reference fit was skipped
-    % and sigma_noise kept the smoothing bias (0.064 instead of 0.0093 ohm).
+    % inductance column 2*pi*f in that scale the reference fit would be
+    % skipped and sigma_noise would keep the smoothing bias (0.064 instead
+    % of 0.0093 ohm).
     quiet(testCase);
     [freq, Z] = make_zarc_data(2);
     noise = 0.01*randn(RandStream('twister', 'Seed', 7), numel(freq), 2);
@@ -456,9 +455,8 @@ end
 
 function testFitDoesNotDependOnImpedanceUnit(testCase)
     % The same spectrum in units from micro-ohm to giga-ohm: gamma and
-    % sigma_noise scale with the unit to 1e-10 (measured 1e-14). The solve
-    % stopped on an absolute tolerance before, so gamma moved by 14 % at
-    % 1e-6 and spectra of 1e6 ohm and more failed (FitSolverFailed).
+    % sigma_noise scale with the unit to 1e-10 (measured 1e-14), and spectra
+    % of 1e6 ohm and more fit without FitSolverFailed.
     quiet(testCase);
     [freq, Z] = noisy_two_arc_data();
     reference = fit_drt(freq, Z);
@@ -527,8 +525,8 @@ function [freq, Z] = two_arc_relative_noise_data()
 end
 
 function testRelativeWeightsDoNotDependOnImpedanceUnit(testCase)
-    % Only the ratios of the weights enter the fit. With the rows divided by
-    % |Z| and lambda kept, R_p/s was 82.15, 81.78 and 0.14 at 1e-3, 1 and
+    % Only the ratios of the weights enter the fit. Rows divided by |Z| with
+    % lambda kept would give R_p/s of 82.15, 81.78 and 0.14 at 1e-3, 1 and
     % 1e3 times Z (the rest absorbed in R_inf).
     quiet(testCase);
     [freq, Z] = two_arc_relative_noise_data();
@@ -547,7 +545,7 @@ end
 
 function testConstantWeightGivesTheUnweightedFit(testCase)
     % A constant std cannot change a least-squares fit. Rows divided by
-    % 0.05 at a kept lambda gave the unweighted fit at lambda = 2.5e-6.
+    % 0.05 at a kept lambda would give the unweighted fit at lambda = 2.5e-6.
     quiet(testCase);
     [freq, Z] = two_arc_relative_noise_data();
     unweighted = fit_drt(freq, Z, struct('lambda', 1e-3));
@@ -673,7 +671,7 @@ function testGridPinningOfFastRelaxation(testCase)
     testCase.verifyTrue(legacy.diagnostics.pinned(top));
     % a custom range one decade past the window frees the peak; half of the
     % arc then lies beyond the window and trades against R_inf, which goes
-    % to its bound 0 (truth 1 ohm): DRTtools:RinfTradeOff (since 2.1.4)
+    % to its bound 0 (truth 1 ohm): DRTtools:RinfTradeOff
     extended = testCase.verifyWarning(@() fit_drt(freq, Z, struct('tau_grid', ...
         struct('mode', 'custom_range', 'tau_min_s', tau_0/10, ...
         'tau_max_s', 10/(2*pi*freq(end)), 'points_per_decade', 10))), ...
@@ -739,7 +737,7 @@ function testOpenTailNeedsARiseOrALowPhase(testCase)
     warburg = fit_drt(freq, Zc + 2./sqrt(1i*omega), struct('lambda', 1e-3));
     testCase.verifyTrue(warburg.diagnostics.open_tail);
     % A Warburg tail has no finite DRT. The open-tail warning covers the slow
-    % end; the grid check does not extend that side (2.1.4), so it cannot
+    % end; the grid check does not extend that side, so it cannot
     % report the tail as missing support.
     testCase.verifyEqual(warburg.diagnostics.grid_check.tau_extension(2), 0);
     testCase.verifyFalse(any(warburg.diagnostics.grid_check.sides == 1));
@@ -796,20 +794,20 @@ function args = edge_case(testCase, height, position, fwhm_decades)
     args = {freq, Z, tau_basis, tau_fine, gamma, fwhm_decades};
 end
 
-%% Golden comparison with 2.0.10
+%% Golden comparison
 
 function testGoldenFits(testCase)
-    % All 300 stored 2.0.10 fits on their stored grids: coefficients and
+    % All 300 stored golden fits on their stored grids: coefficients and
     % gamma to 1e-6 relative to their norms (the solver tolerance), R_inf
     % and L to 1e-6 relative, with floors of 1e-6*max|Z| and
-    % 1e-6*max|Z|/(2*pi*f_max). The noise scale of 2.0.10 came from the
-    % residual at lambda and so included the smoothing bias; 2.1.1 takes the
-    % smaller low-bias estimate (fit_drt). It is therefore never above the
+    % 1e-6*max|Z|/(2*pi*f_max). The golden noise scale is taken from the
+    % residual at lambda and so includes the smoothing bias; fit_drt takes
+    % the smaller low-bias estimate. It is therefore never above the
     % golden one (5 % slack), and equal to 5 % where the residual is noise
     % (zarc_noisy); on exact or low-noise data it is smaller.
-    %   LIB is ill-conditioned, and the 2.0.10 solves did not converge on it:
-    % on every LIB case the coefficients of 2.1.1 (LSQNONNEG, the exact
-    % minimum) give a lower objective ||A*x - b||^2 + lambda*x'*M*x than the
+    %   LIB is ill-conditioned, and the golden solves are not converged on
+    % it: on every LIB case the coefficients of fit_drt (LSQNONNEG, the
+    % exact minimum) give a lower objective ||A*x - b||^2 + lambda*x'*M*x than the
     % golden ones on the same system (measured: by 1.5e-11 to 1.7e-5
     % relative). There the objective must not be above the golden one, and
     % the coefficients agree to 2e-3 (measured 1.06e-3), gamma to 5e-3
@@ -905,7 +903,7 @@ function testDrtDisplayTakesTheShapeOfTau(testCase)
     testCase.verifyError(@() drt_display(tau, gamma(1:end-1).', 3), 'DRTtools:InvalidDRTType');
 end
 
-%% Grid-edge extension (2.1.3)
+%% Grid-edge extension
 
 function testExtendOnEdgePeakFreesAPinnedPeak(testCase)
     [f, Z] = fast_arc_spectrum();
@@ -923,7 +921,7 @@ function testExtendOnEdgePeakFreesAPinnedPeak(testCase)
     testCase.verifyEqual(g.points_per_decade, 10);
     % the refit: the peak moves to the true 1.5 us and R_inf towards 2 ohm
     % the fast arc sits at the window edge, so R_inf and its extrapolated
-    % half are not separately determined (DRTtools:RinfTradeOff, 2.1.4)
+    % half are not separately determined (DRTtools:RinfTradeOff)
     refit = testCase.verifyWarning(@() fit_drt(f, Z, struct('extend_on_edge_peak', true)), ...
         'DRTtools:RinfTradeOff');
     testCase.verifyTrue(refit.diagnostics.R_inf_tradeoff);
@@ -931,7 +929,7 @@ function testExtendOnEdgePeakFreesAPinnedPeak(testCase)
     testCase.verifyEqual(refit.grid_extension.grid, g);
     testCase.verifyEqual(refit.grid_extension.first_grid, first.grid_description);
     testCase.verifyEqual(refit.grid_extension.first_peaks, d.peaks(d.pinned, :));
-    % lambda is the one of the first fit, not reselected (2.1.4)
+    % lambda is the one of the first fit, not reselected
     testCase.verifyFalse(refit.grid_extension.lambda_reselected);
     testCase.verifyEqual(refit.lambda, first.lambda);
     testCase.verifyEqual(refit.grid_description.policy, 'custom_range');
@@ -960,9 +958,9 @@ function testExtendOnEdgePeakWithoutPinnedPeakChangesNothing(testCase)
 end
 
 function testLambdaSearchExtendsBeforeTheSearch(testCase)
-    % 2.1.3 refused extend_on_edge_peak in select_lambda_cv. Since 2.1.4 the
-    % search runs on the suggested grid of its base fit, and fit_options
-    % fits on that grid without extending again.
+    % select_lambda_cv with extend_on_edge_peak runs the search on the
+    % suggested grid of its base fit, and fit_options fits on that grid
+    % without extending again.
     testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture({ ...
         'DRTtools:SelectionAtGridBoundary', 'DRTtools:SelectionFallback', ...
         'DRTtools:RinfTradeOff'}));

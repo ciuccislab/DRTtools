@@ -9,7 +9,7 @@ function rows = measure_bht_grid(cases, noise)
 %   and grid: diagnostics.pinned_side, the scores, R_inf of the real fit
 %   (out_dict_real.mu_gamma(1)), R_inf of the Hilbert prediction of Z'
 %   (mu_R_inf), L, the time of the fit, and whether the grid check of the
-%   first fit (diagnostics.grid_check, 2.1.4) is flagged.
+%   first fit (diagnostics.grid_check) is flagged.
 %
 %   ROWS = MEASURE_BHT_GRID(CASES, NOISE) sets the case IDs (cellstr) and the
 %   standard deviation in ohm of independent Gaussian noise added to Z' and

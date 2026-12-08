@@ -111,10 +111,9 @@ function testAutoFallbackMatchesExplicitHmc(testCase)
 end
 
 function testRejectionDrawsOnlyRetainedDraws(testCase)
-    % Rejection draws are independent from the first one, so since 2.1.6 a
-    % burn-in is not drawn: a chain of 8000 with the default burn-in of 4000
-    % gives the draws of a chain of 4000 without burn-in (same seed). 2.1.5
-    % drew 8000 and kept the last 4000.
+    % Rejection draws are independent from the first one, so a burn-in is
+    % not drawn: a chain of 8000 with the default burn-in of 4000 gives the
+    % draws of a chain of 4000 without burn-in (same seed).
     rho = 0.65;
     fit = orthant_fit([1, rho; rho, 1], [-0.5; 0.5], [0; 0.5 + 0.5*rho]);
     opts = struct('sampler', 'rejection', 'chains', 1, 'interval_probability', 0.9, ...

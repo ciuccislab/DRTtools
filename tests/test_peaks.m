@@ -24,8 +24,8 @@ end
 
 function testMissingOptimizationToolboxIsNamed(testCase)
 % Without fmincon the peak fit raises DRTtools:MissingToolbox, naming the
-% function, instead of MATLAB:UndefinedFunction (verification report of 28
-% November 2026). The probe stands in for the installation.
+% function, not MATLAB:UndefinedFunction. The probe stands in for the
+% installation.
     [tau_fine, freq] = peak_test_grid(0.1);
     gamma = gauss(tau_fine, [1, 0, 0.5]);
     previous = check_optimization_toolbox('probe', struct('licensed', @() false, ...
@@ -44,7 +44,7 @@ function testMissingOptimizationToolboxIsNamed(testCase)
 end
 
 function testGoldenLibPeaks(testCase)
-% LIB peaks for 1-4 peaks match 2.0.10 (measured: <= 4.2e-10 relative).
+% LIB peaks for 1-4 peaks match the goldens (measured: <= 4.2e-10 relative).
     folder = fullfile(fileparts(mfilename('fullpath')), 'golden');
     data = load(fullfile(folder, 'datasets.mat'));
     golden = load(fullfile(folder, 'peaks_lib.mat'));
@@ -71,16 +71,16 @@ function testTwoSeparatedRelaxationsRecoverPositionAndArea(testCase)
     p = fit_gaussian_peaks(result.tau_fine, result.gamma_fine, 2, struct('freq', freq));
 
     testCase.verifyGreaterThan(diff(p(2, :)), 0);
-    % 2.0.10: position errors [6.0e-4; 2.0e-5] decades, areas within 3.0 % and 7.7 %.
+    % positions within 0.01 decade, areas within 10 %
     testCase.verifyLessThan(max(abs(p(2, :).' - log(tau_0))/log(10)), 0.01);
     area = (p(1, :).*sqrt(2*pi).*p(3, :)).';
     testCase.verifyLessThan(max(abs(area - R)./R), 0.10);
 end
 
 function testPeaksDoNotDependOnTheImpedanceUnit(testCase)
-% s*gamma gives s times the heights and the same centres and widths. Before
-% 2.1.1 the absolute fmincon tolerances stopped the fit early for small gamma:
-% at s = 1e-6 (max gamma 2e-5) the heights were 27 % and the widths 39 % off.
+% s*gamma gives s times the heights and the same centres and widths, also
+% for small gamma (s = 1e-6, max gamma 2e-5): the fmincon tolerances are
+% not absolute.
     [freq, Z] = make_zarc_data(2);
     rng(1);
     Z = Z + 0.05*complex(randn(size(Z)), randn(size(Z)));
@@ -99,7 +99,7 @@ function testPeaksDoNotDependOnTheImpedanceUnit(testCase)
 end
 
 function testTwoPeaksIncludingUnitTauAreRecovered(testCase)
-% A peak at tau = 1 s (mu = 0) moves freely: the legacy scaled bounds pinned it.
+% A peak at tau = 1 s (mu = 0) moves freely: the bounds do not pin it.
     freq = 1./(2*pi*logspace(-3, 3, 81).');
     tau_fine = logspace(-3, 3, 1201).';
     expected = [1.25, 2.00; log(1e-2), 0; 0.30, 0.45];
@@ -197,11 +197,11 @@ function testPeakInitializationIsFrequencyPermutationInvariant(testCase)
 end
 
 function testDistributedLibPeakCountSweepHasDeconvolutionProperties(testCase)
-% 1-6 peaks on two LIB profiles: the 2.1.1 default fit and the 2.0.10
-% Gaussian fit stored in peaks_lib.mat. The 2.0.10 limits on the 5-peak
-% residual and mass apply to the 2.0.10 profile. The 2.1.1 default grid
-% ends at 152 s, not 465 s, and cuts LIB's open low-frequency tail;
-% there the 5-peak residual is 0.102 and the mass error 0.016.
+% 1-6 peaks on two LIB profiles: the default fit and the Gaussian fit
+% stored in peaks_lib.mat. The limits on the 5-peak residual and mass apply
+% to the stored profile. The default grid ends at 152 s, not 465 s, and
+% cuts LIB's open low-frequency tail; there the 5-peak residual is 0.102
+% and the mass error 0.016.
     folder = fullfile(fileparts(mfilename('fullpath')), 'golden');
     data = load(fullfile(folder, 'datasets.mat'));
     golden = load(fullfile(folder, 'peaks_lib.mat'));
@@ -226,7 +226,7 @@ function testDistributedLibPeakCountSweepHasDeconvolutionProperties(testCase)
         end
         testCase.verifyLessThanOrEqual(diff(residuals), 1e-12*ones(1, 5));
     end
-    % 2.0.10: 0.0805 and 0.0089. Measured here: 0.0750 and 0.0083.
+    % Measured: 0.0750 and 0.0083.
     testCase.verifyLessThanOrEqual(residuals(5), 0.09);
     testCase.verifyLessThanOrEqual(mass_error, 0.01);
 end

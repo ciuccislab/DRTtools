@@ -93,9 +93,9 @@ function testCheckFlagRefusesEverythingElse(testCase)
         'false (1 or 0); got 0.5.']);
 end
 
-function testFitDrtStillRefusesInductanceTwoHalfAndNaN(testCase)
-    % fit_drt and fit_bht share check_flag; fit_drt keeps its identifier
-    % and its messages.
+function testFitDrtRefusesInductanceTwoHalfAndNaN(testCase)
+    % fit_drt and fit_bht share check_flag; fit_drt raises its own
+    % identifier and messages.
     f = testCase.TestData.freq;
     Z = testCase.TestData.Z;
     err = caught(@() fit_drt(f, Z, struct('inductance', 2)));
@@ -258,7 +258,7 @@ function testFitBhtZerothOrderAliasRaisesSameError(testCase)
     end
 end
 
-function testUnknownValuesStillRaise(testCase)
+function testUnknownValuesRaise(testCase)
     f = testCase.TestData.freq;
     Z = testCase.TestData.Z;
     testCase.verifyError(@() fit_drt(f, Z, struct('rbf_type', 'pwl')), 'DRTtools:UnexpectedRBF');

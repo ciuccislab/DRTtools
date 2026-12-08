@@ -57,7 +57,7 @@ function testOpenTailIsNotCheckedOnTheSlowSide(testCase)
         testCase.verifyEqual(check.tau_extension, [1 + log10(2*pi), 0], 'AbsTol', 1e-12);
         testCase.verifyEqual(check.extension_nodes(2), 0);
         testCase.verifyFalse(check.flagged);
-        % the pinned peak at the slow end still sets the suggested grid (2.1.3)
+        % the pinned peak at the slow end sets the suggested grid
         testCase.verifyTrue(any(fit.diagnostics.pinned_side > 0));
         testCase.verifyNotEmpty(fit.diagnostics.suggested_grid);
         explicit = check_tau_grid(fit, struct('tau_extension', [0, 1]));
@@ -167,16 +167,15 @@ function testWarningNamesSideAndChange(testCase)
     testCase.verifySubstring(message, 'tau_extension');
     testCase.verifySubstring(message, 'suggested_grid');
     testCase.verifyEqual(numel(regexp(message, '\n')), 0);
-    % C10 has no peak at the grid end: the edge-peak rule is unchanged.
+    % C10 has no peak at the grid end: the edge-peak rule does not fire.
     % The flagged check sets the suggested grid (fast side).
     testCase.verifyFalse(any(fit.diagnostics.pinned));
     testCase.verifyLessThan(fit.diagnostics.suggested_grid.tau_min_s, 1/(2*pi*max(freq)));
 end
 
-function testUnflaggedCheckLeavesTheFitOf213(testCase)
+function testUnflaggedCheckLeavesTheFitUnchanged(testCase)
     % With the check on and not flagged, every field of the fit is that of
-    % the fit without the check (as in 2.1.3); only diagnostics.grid_check
-    % is added.
+    % the fit without the check; only diagnostics.grid_check is added.
     for id = {'C01', 'C02'}
         [freq, Z] = boundary20_case(id{1});
         off = testCase.verifyWarningFree(@() fit_drt(freq, Z, struct('grid_check', false)));
@@ -469,12 +468,12 @@ function testWarningStateAndLastwarnRestored(testCase)
 end
 
 function testFailedRefitLeavesTheFitUnchecked(testCase)
-    % 2.1.4 had no fallback when the refit of the check failed: fit_drt
-    % stopped with the refit's error although the fit itself was fine. A
-    % stand-in lsqnonneg (first on the path, removed afterwards) fails on
-    % one chosen call: the fit stands, check.failed holds the message,
-    % DRTtools:GridCheckFailed is raised and the header says 'failed'. Other
-    % errors of the refit are raised.
+    % A numerical failure of the refit of the check does not stop fit_drt: the
+    % fit itself is fine and is returned unchecked. A stand-in lsqnonneg
+    % (first on the path, removed afterwards) fails on one chosen call: the
+    % fit stands, check.failed holds the message, DRTtools:GridCheckFailed is
+    % raised and the header says 'failed'. Other errors of the refit are
+    % raised.
     quiet(testCase);
     [freq, Z] = boundary20_case('C10');
     reference = fit_drt(freq, Z);
@@ -498,9 +497,8 @@ function testFailedRefitLeavesTheFitUnchecked(testCase)
     fail_on_lsqnonneg_call(testCase, 1);
     bht = verifyWarning(testCase, @() fit_bht(freq, Z, struct('max_attempts', 1, ...
         'num_mc_samples', 100)), 'DRTtools:GridCheckFailed');
-    % reported as a failed check, not as a check that did not run (the
-    % audit of 1 December 2026: 2.1.5 stored [], exported 'not run' and
-    % listed no warning)
+    % reported as a failed check, not as a check that did not run (not [],
+    % not exported as 'not run', and listed among the warnings)
     check = bht.diagnostics.grid_check;
     verifyTrue(testCase, check.failed && check.needed && ~check.flagged);
     verifySubstring(testCase, check.failure, 'failed (lsqnonneg exitflag 0)');
@@ -516,8 +514,8 @@ function testFailedRefitLeavesTheFitUnchecked(testCase)
 end
 
 function testFailedCheckWarnsWithExtendOnEdgePeak(testCase)
-    % 2.1.5: with extend_on_edge_peak, a failed check of a fit that is not
-    % refitted set grid_check.failed but raised no DRTtools:GridCheckFailed.
+    % With extend_on_edge_peak, a failed check of a fit that is not refitted
+    % sets grid_check.failed and raises DRTtools:GridCheckFailed.
     quiet(testCase);
     [freq, Z] = boundary20_case('C10');
     fail_on_lsqnonneg_call(testCase, 3);   % calls 1-2: the fit, 3-4: the refit

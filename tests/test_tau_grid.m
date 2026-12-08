@@ -15,7 +15,7 @@ end
 %% Kernel table
 
 function testKernelListMatchesReferenceRegistry(testCase)
-    % 2.0.10 drt_capability_registry('gui_kernels')
+    % the kernels of the GUI, in GUI order
     expected = {'Gaussian', 'C0 Matern', 'C2 Matern', 'C4 Matern', 'C6 Matern', ...
         'Inverse quadratic', 'Piecewise linear'};
     testCase.verifyEqual({drt_kernels().name}, expected);
@@ -46,7 +46,7 @@ function testDivergentKernelsAreRemoved(testCase)
     testCase.verifyEqual(drt_kernels('C0 Matern').orders, [0, 1]);
 end
 
-%% compute_epsilon (ported from 2.0.10 test_compute_epsilon)
+%% compute_epsilon
 
 function testGaussianFwhmCoefficient(testCase)
     tau_basis = logspace(-4, 2, 37).';
@@ -94,8 +94,8 @@ function testNonuniformGridUsesMeanLogSpacing(testCase)
 end
 
 function testEpsilonDoesNotDependOnFrequencies(testCase)
-    % The legacy epsilon came from the frequency spacing; on a custom grid
-    % only the basis spacing may enter.
+    % epsilon comes from the basis spacing, not the frequency spacing: on a
+    % custom grid only the basis spacing may enter.
     tau = make_tau_grid([], struct('mode', 'custom_range', 'tau_min_s', 1e-6, ...
         'tau_max_s', 1e2, 'points_per_decade', 4));
     testCase.verifyEqual(compute_epsilon(tau, 0.5, 'Gaussian', 'FWHM Coefficient'), ...
@@ -120,7 +120,7 @@ function testEpsilonMatchesReferenceGoldens(testCase)
     for name = {'quickstart', 'lib', 'zarc', 'zarc_noisy', 'rc_pinned'}
         cases = load(fullfile(testCase.TestData.golden, ['fit_drt_' name{1} '.mat'])).cases;
         for c = reshape(cases(strcmp({cases.grid}, 'extended_window')), 1, [])
-            % Same FWHM roots and spacing formula as 2.0.10: bit-identical.
+            % Same FWHM roots and spacing formula as the goldens: bit-identical.
             testCase.verifyEqual(compute_epsilon(c.tau_basis, 0.5, c.rbf_type, ...
                 'FWHM Coefficient'), c.epsilon, [name{1} ' ' c.rbf_type]);
         end
@@ -137,8 +137,8 @@ function testLegacyAndCharacteristicGridsMatchReference(testCase)
             ds.tau_reciprocal_frequency, name{1});
         testCase.verifyEqual(make_tau_grid(ds.freq, struct()), ...
             ds.tau_reciprocal_frequency, name{1});
-        % 2.0.10 extended 1/(2*pi*f) by one decade; the interior is the
-        % characteristic-time grid.
+        % the stored extended-window grid continues 1/(2*pi*f) by one decade;
+        % its interior is the characteristic-time grid.
         tau = make_tau_grid(ds.freq, 'characteristic_time');
         index = find(ds.tau_extended_window == tau(1));
         testCase.verifyEqual(ds.tau_extended_window(index:index+numel(tau)-1), tau, name{1});
@@ -171,7 +171,7 @@ function testInvalidPolicies(testCase)
     f = logspace(5, -2, 71).';
     testCase.verifyError(@() make_tau_grid(f, struct('mode', 'characteristic_time', 'margin', 1)), ...
         'DRTtools:UnknownOption');
-    % the extended window of 2.0.10 and 2.1.0 is gone; a custom range replaces it
+    % 'extended_window' is not a policy; a custom range gives an extended grid
     testCase.verifyError(@() make_tau_grid(f, 'extended_window'), 'DRTtools:InvalidTauGridPolicy');
     testCase.verifyError(@() make_tau_grid(f, 'log_uniform'), 'DRTtools:InvalidTauGridPolicy');
     testCase.verifyError(@() make_tau_grid(f, struct('mode', 'custom_range', 'tau_min_s', 1)), ...
@@ -251,8 +251,8 @@ end
 
 
 function testCustomRangeNeedsOnePointPerDecade(testCase)
-    % 0.5 per decade gave 5 nodes on 8 decades and 0.01 gave 2, with no error;
-    % pyDRTtools refuses fewer than 1 point per decade too
+    % fewer than 1 point per decade (0.5 would give 5 nodes on 8 decades,
+    % 0.01 only 2) is refused, as in pyDRTtools
     f = logspace(4, 0, 17).';
     for ppd = [0.5, 0.01]
         policy = struct('mode', 'custom_range', 'tau_min_s', 1e-6, 'tau_max_s', 1e2, ...
@@ -269,8 +269,8 @@ function testCustomRangeNeedsOnePointPerDecade(testCase)
 end
 
 function testCustomRangeHasAtMost2000Nodes(testCase)
-    % 1000 per decade gave 8001 nodes on 8 decades and 600001 on 600 decades,
-    % with no error; the count is checked before the grid is allocated
+    % 1000 per decade would give 8001 nodes on 8 decades and 600001 on 600
+    % decades; the count is checked before the grid is allocated
     f = logspace(4, 0, 17).';
     for entry = {1e-6, 1e2, 8001; 1e-300, 1e300, 600001}'
         policy = struct('mode', 'custom_range', 'tau_min_s', entry{1}, ...
@@ -392,9 +392,10 @@ function testExtensionValidation(testCase)
         'DRTtools:InvalidTauGridPolicy');
 end
 
-function testNoExtensionIsTheGridOf213(testCase)
-    % The 2.1.3 description had exactly these fields, in this order.
-    fields213 = {'policy', 'tau_min_s', 'tau_max_s', 'N_taus', 'points_per_decade', ...
+function testNoExtensionIsThePlainGrid(testCase)
+    % Without an extension the description has these fields, in this order,
+    % then tau_extension and extension_nodes.
+    baseFields = {'policy', 'tau_min_s', 'tau_max_s', 'N_taus', 'points_per_decade', ...
         'measurement_tau_min_s', 'measurement_tau_max_s', 'fast_margin_decades', ...
         'slow_margin_decades', 'fwhm_decades'};
     data = testCase.TestData.data;
@@ -402,9 +403,9 @@ function testNoExtensionIsTheGridOf213(testCase)
         f = data.(name{1}).freq;
         for mode = {'reciprocal_frequency', 'characteristic_time'}
             [tau, d] = make_tau_grid(f, mode{1});
-            testCase.verifyEqual(fieldnames(d).', [fields213, {'tau_extension', 'extension_nodes'}]);
+            testCase.verifyEqual(fieldnames(d).', [baseFields, {'tau_extension', 'extension_nodes'}]);
             testCase.verifyEqual([d.tau_extension, d.extension_nodes], [0, 0, 0, 0]);
-            % the 2.1.3 formulas
+            % the formulas of the description
             window = [1/((2*pi)*max(f)), 1/((2*pi)*min(f))];
             [~, fwhm] = compute_epsilon(tau, 0.5, 'Gaussian', 'FWHM Coefficient');
             expected = struct('policy', mode{1}, 'tau_min_s', tau(1), 'tau_max_s', tau(end), ...
@@ -473,9 +474,9 @@ function testShapeControlRbfTypeAndPolicyMustBeText(testCase)
 end
 
 function testExtendedGridStaysWithin2000Nodes(testCase)
-    % 2.1.5 capped the density before rounding the range to 4 digits: for
-    % this narrow explicit grid (fast end pinned) the suggested custom_range
-    % had 2001 nodes and MAKE_TAU_GRID refused it.
+    % The density is capped after the range is rounded to 4 digits: for this
+    % narrow explicit grid (fast end pinned) the suggested custom_range stays
+    % within 2000 nodes and MAKE_TAU_GRID accepts it.
     freq = logspace(0, 0.3, 31).';
     tau = logspace(log10(0.013154), log10(0.013495), 24).';
     policy = extended_tau_grid(freq, tau, -1);

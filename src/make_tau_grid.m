@@ -33,8 +33,8 @@ function [tau_grid, description] = make_tau_grid(freq, policy)
 %                         log spacing step of the grid on each side, so the
 %                         mean spacing, and with it the shape factor epsilon
 %                         and the basis width, do not change: only the
-%                         support does (the tau_extension of pyDRTtools
-%                         2.4.3). With 'custom_range' a nonzero value is
+%                         support does (the tau_extension of pyDRTtools).
+%                         With 'custom_range' a nonzero value is
 %                         refused, the range being explicit. Invalid values
 %                         raise DRTtools:InvalidTauGridPolicy.
 %     rbf_type, coeff_value, shape_control   the basis whose FWHM is

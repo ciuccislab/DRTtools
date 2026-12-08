@@ -47,10 +47,10 @@ function result = fit_bht(freq, Z, opts)
 %                    a generator name that RNG accepts (default 0,
 %                    'twister'); the caller's RNG state is restored
 %     legacy_prior   true: the published proper prior I/sigma_beta^2 on
-%                    R_inf and L as well, as in legacy DRTtools (default
-%                    false, the flat prior that pyDRTtools uses too). The
-%                    BHT of pyDRTtools up to 2.3 (legacy_prior=True of
-%                    pyDRTtools) needs legacy_prior, inductance and
+%                    R_inf and L as well (default false, the flat prior
+%                    that pyDRTtools uses too). The
+%                    BHT of pyDRTtools with legacy_prior=True
+%                    needs legacy_prior, inductance and
 %                    published_noise_assignment all true
 %     published_noise_assignment  true: the band of the real residual uses
 %                    sigma_n of the imaginary fit and vice versa, as
@@ -407,7 +407,7 @@ end
 
 function v = PROXY_LAMBDA
 % lambda of the proxy fit: the FIT_DRT default (the GUI start-up value), at
-% which the thresholds of CHECK_TAU_GRID were calibrated in 2.1.4
+% which the thresholds of CHECK_TAU_GRID were calibrated
 % (tools/calibrate_grid_check.m).
     v = 1e-3;
 end
@@ -602,8 +602,8 @@ function out = fit_component(b, B, G, G_H, M, opts, label, starts_done)
         % sigma_n can be 1e-8 of the data, and H then has a condition near
         % 1e18 that no Cholesky factorization survives (C20 of the
         % Boundary-20 study). The QR factorization of its square root has
-        % the square root of that condition. Only this case takes it, so
-        % every result that 2.1.4 computed stays as it was.
+        % the square root of that condition. Only this case takes it: a
+        % fit whose Cholesky factorization succeeds uses that factor.
         [Sigma, mu, failed] = posterior_by_qr(A, b, theta, k, M, opts.legacy_prior);
         if failed
             error('DRTtools:BHTFitFailed', 'The BHT %s posterior precision is singular.', label);

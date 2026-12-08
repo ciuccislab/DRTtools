@@ -55,7 +55,7 @@ function sel = select_lambda_cv(freq, Z, fit_opts, opts)
 %     fold_count      integer K >= 2 (default 5)
 %     folds           'interleaved' (default; fold k holds every K-th
 %                     frequency from the k-th highest) or 'blocked' (K
-%                     contiguous blocks of descending frequency, as 2.0.10)
+%                     contiguous blocks of descending frequency)
 %     rule            'minimum_mean' (default): the lowest mean score;
 %                     'one_standard_error': the largest rho whose mean score
 %                     is within one standard error (std/sqrt(K)) of the

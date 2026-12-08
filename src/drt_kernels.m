@@ -28,16 +28,15 @@ function kernels = drt_kernels(name)
 %                 b > 0 on the cusped C0 Matern).
 %                 Empty where the order is undefined, and for PWL.
 %
-%   The legacy Inverse quadric (1/sqrt(1+x^2)) and Cauchy (1/(1+|x|)) bases
-%   are not offered. They decay as 1/|x|, while the real-part Debye factor
+%   The Inverse quadric (1/sqrt(1+x^2)) and Cauchy (1/(1+|x|)) bases are
+%   not offered. They decay as 1/|x|, while the real-part Debye factor
 %   tends to 1 as log(tau) -> -Inf, so the real-part integral diverges.
 %   The cusped C0 Matern basis has no square-integrable 2nd derivative, so
 %   it allows orders 0 and 1 only.
 %
 %   The C4 and C6 Matern inner products carry the 1/9 and 1/225 of their
-%   normalized phi (phi(0) = 1). The legacy formulas omitted them, so their
-%   penalties were 9 and 225 times too large and lambda was not comparable
-%   across kernels.
+%   normalized phi (phi(0) = 1), so that lambda is comparable across
+%   kernels.
 
     persistent table
     if isempty(table)
@@ -66,7 +65,7 @@ function kernels = drt_kernels(name)
                 @(b) 4*pi*(4-3*b.^2)./(4+b.^2).^3, ...
                 @(b) 48*pi*(16-40*b.^2+5*b.^4)./(4+b.^2).^5)
             entry('Piecewise linear', @(x) max(1-abs(x), 0), 1, 0:2, [], [], [])];
-        table(2).fwhm = 2*log(2);   % closed form, as in 2.0.10
+        table(2).fwhm = 2*log(2);   % closed form
     end
     kernels = table;
     if nargin == 0

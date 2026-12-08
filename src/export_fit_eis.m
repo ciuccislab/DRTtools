@@ -46,7 +46,7 @@ function write_body(fid, result, opts)
     export_header(fid, result, '', opts);
     f = result.freq(:);
     if isfield(result, 'out_scores')
-        % The score lines of the 2.0.10 fitted-EIS export.
+        % The score lines of a BHT result, one 's_..., values' line each.
         for name = {'s_res_re', 's_res_im', 's_mu_re', 's_mu_im', 's_HD_re', ...
                 's_HD_im', 's_JSD_re', 's_JSD_im'}
             s = result.out_scores.(name{1});

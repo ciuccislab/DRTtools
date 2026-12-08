@@ -12,7 +12,7 @@ function [nodes, added] = extend_tau_nodes(tau_basis, decades)
 %   Appending at the mean step keeps the mean log spacing, so COMPUTE_EPSILON
 %   returns the same shape factor for the same coefficient (up to rounding)
 %   and the basis width does not change: only the support of the grid does.
-%   This is the tau_extension of pyDRTtools 2.4.3.
+%   This is the tau_extension of pyDRTtools.
 
     tau = sort(double(tau_basis(:)), 'ascend');
     step = mean(diff(log(tau)));

@@ -1,8 +1,8 @@
 function tests = test_goldens
-%TEST_GOLDENS Consistency checks on the frozen 2.0.10 golden data.
+%TEST_GOLDENS Consistency checks on the frozen golden data.
 %   These tests read only tests/golden/*.mat. They check that the frozen
-%   inputs and results are internally consistent, so that later steps can
-%   compare 2.1.1 against them with confidence.
+%   inputs and results are internally consistent, so that the other tests
+%   can compare DRTtools against them with confidence.
     tests = functiontests(localfunctions);
 end
 
@@ -23,7 +23,7 @@ function testDatasetGrids(testCase)
         testCase.verifyTrue(all(diff(ds.freq) < 0), name{1});
         testCase.verifyEqual(ds.tau_reciprocal_frequency, sort(1./ds.freq), ...
             'RelTol', 1e-14);
-        % The 2.0.10 extended grid continues 1/(2*pi*f) at least one decade
+        % The stored extended grid continues 1/(2*pi*f) at least one decade
         % past each end of the measured window.
         window = [1/(2*pi*ds.freq(1)), 1/(2*pi*ds.freq(end))];
         tg = ds.tau_extended_window;
@@ -106,7 +106,7 @@ function testSelectionPicksFromGrid(testCase)
         testCase.verifyEqual({s.rule}, {'minimum_mean', 'one_standard_error'});
         [gap, chosen] = min(abs(log(s(1).rho_grid/s(1).selected_rho)));
         testCase.verifyEqual(gap, 0, 'AbsTol', 1e-12);
-        % Min-CV picks the smallest mean score (up to 2.0.10's tie tolerance).
+        % Min-CV picks the smallest mean score (up to the golden tie tolerance).
         testCase.verifyEqual(s(1).scores(chosen), min(s(1).scores), 'RelTol', 1e-12);
         % The one-standard-error rule never selects less regularization.
         testCase.verifyGreaterThanOrEqual(s(2).selected_rho, s(1).selected_rho);

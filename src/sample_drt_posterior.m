@@ -27,7 +27,7 @@ function [post, draws] = sample_drt_posterior(fit, opts)
 %   past the data at small lambda the acceptance can be well below 8 of 256
 %   and still give a converged band in seconds, where HMC bounces for
 %   minutes. Otherwise it runs reflected HMC with interior starts and random
-%   travel time in (0, pi/2), as before. The pilots are discarded before
+%   travel time in (0, pi/2). The pilots are discarded before
 %   drawing any chains, and their random stream is fixed, so the choice is a
 %   property of the fit and total_draws.
 %
@@ -40,7 +40,7 @@ function [post, draws] = sample_drt_posterior(fit, opts)
 %                           keeps at least 50. Rejection draws are
 %                           independent from the first one, so the
 %                           rejection sampler draws only the total_draws -
-%                           burn_in retained draws (since 2.1.6)
+%                           burn_in retained draws
 %     chains                number of chains, 1 to 8 (default 4)
 %     max_reflections       reflections allowed per trajectory, 100 to 1e6
 %                           (default 10000); a trajectory that reaches it is
@@ -170,8 +170,9 @@ function [post, draws] = sample_drt_posterior(fit, opts)
         model = orthant_envelope(P_SS, r, fit.x(S));
         if strcmp(sampler, 'auto')
             sampler = 'hmc';
-            % A fixed pilot makes the choice a property of the fit. Fresh
-            % production randomness also preserves the original HMC stream.
+            % A fixed pilot makes the choice a property of the fit. The RNG
+            % is seeded again afterwards, so the pilot does not change the
+            % random stream of the chains.
             rng(0, 'combRecursive');
             if ~isempty(model)
                 try
@@ -194,7 +195,7 @@ function [post, draws] = sample_drt_posterior(fit, opts)
     rng(opts.seed, opts.generator);
     use_hmc = strcmp(sampler, 'hmc');
     if use_hmc
-        % Preserve the HMC starts and random stream in explicit HMC mode.
+        % The HMC starts and random stream depend only on seed and generator.
         % If units spoil the direct factorization, equilibrate the matrix.
         [R, failed] = chol(P_SS);
         if failed

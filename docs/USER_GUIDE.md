@@ -1,13 +1,11 @@
-# DRTtools 2.1.6 user guide
+# DRTtools 2.2.1 user guide
 
-The [2.1.6 user manual (PDF)](DRTtools_2.1.6_User_Manual.pdf) is a LaTeX
-edition of the original manual, updated for this release.
-Its [LaTeX sources](latex/README.md) are included for rebuilding and editing.
+The [2.2.1 user manual (PDF)](DRTtools_2.2.1_User_Manual.pdf) is built from
+its [LaTeX sources](latex/README.md), which are included for rebuilding and editing.
 
-This guide covers the GUI and the public functions of DRTtools 2.1.6: what
+This guide covers the GUI and the public functions of DRTtools 2.2.1: what
 they compute, their options, and how to read the results. `help <function>`
-gives the full field lists. [`CHANGELOG.md`](../CHANGELOG.md) lists what
-changed from the legacy DRTtools and from 2.0.10.
+gives the full field lists.
 
 1. [The GUI](#1-the-gui)
 2. [Model, units and data import](#2-model-units-and-data-import)
@@ -23,7 +21,7 @@ changed from the legacy DRTtools and from 2.0.10.
 12. [Export format](#12-export-format)
 13. [Grid edges, extrapolation and low-frequency tails](#13-grid-edges-extrapolation-and-low-frequency-tails)
 14. [Warnings and errors](#14-warnings-and-errors)
-15. [Reproducing legacy and 2.0.10 results](#15-reproducing-legacy-and-2010-results)
+15. [Published and pyDRTtools variants](#15-published-and-pydrttools-variants)
 16. [DRTtools and pyDRTtools](#16-drttools-and-pydrttools)
 17. [Limitations](#17-limitations)
 
@@ -64,7 +62,7 @@ itself). Without the Optimization Toolbox the window opens all the same; the
 status line begins "Optimization Toolbox unavailable: the BHT and peak fits
 cannot run; the simple and Bayesian fits work." (its tooltip has the whole
 `DRTtools:MissingToolbox` message), and Hilbert Transform → Start and Peak
-Fit → Start show that message in their error dialog. The window title gives the version, e.g. "DRTtools 2.1.6", read from
+Fit → Start show that message in their error dialog. The window title gives the version, e.g. "DRTtools 2.2.1", read from
 the `VERSION` file. The window has a settings column on the left and a plot
 card on the right. Calling `DRTtools` again while the window is open only
 brings it to the front: the data, the result, the settings and the window
@@ -177,10 +175,10 @@ Order controls show the λ and order in use. On `data_1.csv` of the
 pyDRTtools tutorial, and on LIB_data, LIB_data_2 and zarc_data of the
 samples, min CV gives the λ of one-SE CV in this way.
 
-The second row is the **τ grid**: τ = 1/f (legacy, default), τ = 1/(2πf) or
+The second row is the **τ grid**: τ = 1/f (legacy), the default; τ = 1/(2πf); or
 Custom range (section 4). The min, max and points/decade fields show the
 resolved grid and are editable only for Custom range. The Custom proposal is
-the legacy window [1/f_max, 1/f_min] rounded outward to whole decades, at the
+the window [1/f_max, 1/f_min] rounded outward to whole decades, at the
 density of the data. Importing a file resets the range to the proposal for
 that file, so a range typed for one spectrum (for example [1e-7, 100] s) never
 carries over silently to the next. The text at the right gives the margins of the grid past the
@@ -208,7 +206,7 @@ Count shows lowers the count to the new maximum and says so in the status
 line ("Peak Count lowered to 7 (at most N/3 peaks for 21 frequencies)").
 Going back to all the points does not raise it again. A count typed outside
 the range is refused, and the previous count is restored, or the nearest
-allowed value if the previous one is no longer allowed.
+allowed value if the previous one exceeds the new maximum.
 
 During a run the Import and Start buttons, the settings and the exports are
 disabled, and a third row shows the progress ("Automatic selection:
@@ -224,9 +222,8 @@ The button switches the τ-grid row to that custom range and runs the same
 analysis again. In an automatic mode the simple, Bayesian and peak runs
 select λ and the penalty order again on the new grid, by the same rule and
 with the same check of the search grid; the Bayesian run does so before it
-samples, in the same run with one progress row and one Cancel (since 2.1.5;
-before, it sampled at the λ selected on the old grid, which is too large on
-the extended one, section 13.5). Its status line then begins "Bayesian DRT.
+samples, in the same run with one progress row and one Cancel (a λ selected
+on the old grid is too large on the extended one, section 13.5). Its status line then begins "Bayesian DRT.
 Automatic selected: ..." and its export header has the selection lines of a
 simple run. A cancel, in the selection or in the sampling, publishes
 nothing and leaves the λ shown as it was. In manual mode the λ field is
@@ -235,30 +232,28 @@ automatic mode it samples at the λ and order shown, those of the last
 automatic simple run (section 1.3). When the λ, penalty order, settings and
 data are still those of that run, the Bayesian result keeps its selection,
 and the export header has its selection lines (`selection_rule`, `rho`,
-`folds`, ...) and its selection warnings (since 2.1.6; 2.1.5 wrote none).
+`folds`, ...) and its selection warnings.
 The new result records the extension
 as `extend_on_edge_peak` does (`grid_extended`, `grid_extension`, with
 `reason` and, for a DRT fit, `lambda_reselected`), as long as that grid
 stays in use; an import clears the record. Only the kind of analysis that
 was extended records it: after extending a simple, Bayesian or peak result
 the DRT runs on the new grid record it, after extending a BHT the BHT runs.
-Another kind of analysis on that grid is a run on a custom grid (since
-2.1.5; 2.1.4 gave a BHT the pinned peaks and reason of the DRT fit).
+Another kind of analysis on that grid is a run on a custom grid.
 `lambda_reselected` is 1 when the λ of the fit was selected on that grid:
 for the automatic simple, peak and extend-button Bayesian runs, and for a
 Bayesian run whose λ, penalty order, settings and data are those of the last
-automatic selection, made on that grid (2.1.4 wrote 0 for every Bayesian run).
+automatic selection, made on that grid.
 
 In the automatic modes the grid of the λ search is checked by a `fit_drt`
 fit at λ = 1e-3, the `fit_drt` default at which the check was calibrated,
-whatever the λ field shows (since 2.1.5). After an automatic run the field
-shows the selected λ; 2.1.4 checked at that value, so the same run pressed
-twice could give different notes and a different `warnings` header line.
-The selected λ does not depend on it.
+whatever the λ field shows (after an automatic run it shows the selected
+λ), so the same run pressed twice gives the same notes and the same
+`warnings` header line. The selected λ does not depend on the check.
 
 After a run the status line summarizes it: the basis, penalty, λ and number of
 nodes; the draws, the sampler ("HMC sampler", or "rejection sampler,
-acceptance 0.47%" with the accepted share of the proposals, since 2.1.6),
+acceptance 0.47%" with the accepted share of the proposals),
 the minimum effective sample size and R-hat of a Bayesian run; the BHT
 scores; the peak positions; the fit diagnostics after "Check:"; and the last
 other `DRTtools:` warning of the run. The "Check:" notes come in this order:
@@ -268,15 +263,14 @@ other `DRTtools:` warning of the run. The "Check:" notes come in this order:
    a flagged grid check (without the R∞ part when R∞ is not fitted), or,
    when neither applies but the grid of the automatic λ search lacks
    support, "the grid of the lambda search lacks support on the fast side"
-   (the side of its pinned peaks and flagged check; 2.1.4 named no side and
-   offered no button);
+   (the side of its pinned peaks and flagged check);
 3. " (τ grid: extend & refit)" after the first note when the button is
    offered;
 4. on an extended grid: "extended τ grid, lambda reselected" or "lambda not
    reselected", and "N peak(s) at the new grid end";
 5. "R_inf traded against fast area (sum X ohm)" (`DRTtools:RinfTradeOff`);
    with an area-specific unit, this note and note 2 name that unit
-   ("sum X Ω cm²", since 2.1.6);
+   ("sum X Ω cm²");
 6. peaks outside the measured window, a −Z″ apex at the edge of the data,
    an open low-frequency tail, and "noise scale undefined" (section 13).
 
@@ -285,17 +279,15 @@ support on the fast side" (without R∞, which would be that of the check's
 `fit_drt` fit, section 9.1) and "extended τ grid", then per part "real
 hyperparameter search not converged" (`DRTtools:BHTNotConverged`) and
 "imaginary sigma_n at the search bound" (`DRTtools:BHTHyperparameterBoundary`).
-These two are read from the result since 2.1.5: in 2.1.4 the grid-check
-warning, raised after them, replaced them as the last warning of the run
-and they were not shown. A Bayesian run adds, after its draws, "N HMC
+These two are read from the result, so the grid-check warning raised after
+them does not hide them. A Bayesian run adds, after its draws, "N HMC
 trajectories capped at max_reflections" (`HMCReflectionLimit`), "chains not
 mixed (R-hat above 1.05)" (`HMCNotConverged`) and "low tail support, X
 effective draws per 0.5% tail" (`LowEffectiveTailSupport`); a peak fit
 adds "peak fit N not converged" (`PeakFitNotConverged`) and "no positive
 residual after N of M peaks" (`NoPositivePeakResidual`). They are read from
 the posterior and the peak report, under the conditions of the export
-header's `warnings` line, since 2.1.6: in 2.1.5 only the last of them was
-shown. The warnings that these notes state
+header's `warnings` line, so all of them are shown. The warnings that these notes state
 (`GridEdgePeak`, `GridSupport`, `RinfTradeOff`, `SelectionGridSupport`,
 `SelectionAtGridBoundary`, `SelectionFallback`, `OpenLowFrequencyTail`,
 `NoiseScaleUndefined`, `BHTNotConverged`, `BHTHyperparameterBoundary`,
@@ -315,7 +307,7 @@ Failed", "BHT Fit Failed", "Peak Fit Failed") and keeps the previous result.
 Peak Fit works on a simple DRT; without a result it runs the simple fit
 first, and after a Bayesian or BHT run it fits nothing and says so in the
 status line ("Peak Fit applies to a simple DRT fit, not to the BHT result
-shown; run the simple DRT first."; 2.1.5 did nothing).
+shown; run the simple DRT first.").
 
 ### 1.5 Views
 
@@ -432,16 +424,14 @@ file order.
   `tau_s, gamma_ohm`, …) is an error (`DRTtools:NotASpectrum`) that quotes
   its first column names, instead of reading τ as the frequency and γ as
   the impedance: import the measured data, or a fitted-EIS export.
-- **DRT tables** (since 2.1.5). Any other text file whose column-name row
+- **DRT tables.** Any other text file whose column-name row
   names each data column with a DRT-table name only, `L`, `R`, `tau` or
   `gamma` (with or without a unit: `tau_s`, `tau (s)`, `τ`, `gamma_ohm`,
   `γ`, `R (Ohm)`), at least one of them `tau` or `gamma`, is refused with
   `DRTtools:NotASpectrum`, which quotes its first column names. This is the
   form of the pyDRTtools DRT export (key-value lines `L,<value>,,`,
-  `R,<value>,,`, …, then the columns `L,R,tau,gamma`), which 2.1.4 read with
-  L, R and τ as frequency, Z′ and Z″ (`fit_drt` then refused it with
-  `DRTtools:DuplicateFrequency`). A column with any other name keeps the
-  file a spectrum, read as before: a spectrum may have a τ column beside
+  `R,<value>,,`, …, then the columns `L,R,tau,gamma`). A column with any
+  other name keeps the file a spectrum, read as described above: a spectrum may have a τ column beside
   columns whose names DRTtools does not recognise
   (`Freq. (Hz),Re (Ohm),Im (Ohm),Tau (s)` is read by position). So is a
   title line with another number of fields than the data have columns.
@@ -465,7 +455,7 @@ file order.
   anywhere in the row. An explicit `input_frequency_unit` that contradicts the header
   is an error (`DRTtools:ImportConventionConflict`); it does not make an
   unknown unit acceptable.
-- **Impedance unit** (the same rules as pyDRTtools since 2.1.3). A unit is
+- **Impedance unit** (the same rules as pyDRTtools). A unit is
   read at the end of a recognized Z′ or Z″ name: in brackets, after a slash,
   or as the suffix `_ohm`, `_ohms` or a prefixed ohm (`Z' / Ohm`,
   `Zreal (mOhm)`, `Z'' [Ohm cm^2]`, `z_im_kohm`). A name that is one as
@@ -478,9 +468,8 @@ file order.
     kept).
   - Both columns must give the same unit, or one of them none. Different
     units (`Zreal (mOhm), Zimag (Ohm)`) are an error
-    (`DRTtools:ImpedanceUnitMismatch`) that names both columns and units:
-    before 2.1.3 such a file was read without a message, with the two parts
-    1000 times apart. The message says how to convert: "Convert the values
+    (`DRTtools:ImpedanceUnitMismatch`) that names both columns and units.
+    The message says how to convert: "Convert the values
     of one column to the unit of the other: 1 mΩ = 0.001 Ω, so multiply the
     values of column 2 by 0.001 and label it Ω, or multiply the values of
     column 3 by 1000 and label it mΩ. Deleting the units alone leaves the
@@ -499,14 +488,13 @@ file order.
     (`mΩ`, `kΩ cm²`, …; `''` when no column names one, and for a MAT file).
   - The GUI status line says "Impedance converted from mΩ to Ω" after such
     an import, and the exports record both units. With an area-specific
-    unit the values are in ohm times the area. Since 2.1.6 the GUI shows
+    unit the values are in ohm times the area. The GUI shows
     that unit in the axis labels, the DRT-type menu and the R∞ notes of the
     status line, and the import status says "Impedance in Ω cm² (export
-    columns keep the names _ohm)." (2.1.5 labelled the axes ohm and said
-    "Results are in Ω cm², although the axes say ohm."). `drttools_plot`
+    columns keep the names _ohm)." `drttools_plot`
     and `drt_display` take the unit as the option `impedance_unit`
-    (section 3.9). Data in ohm show the labels and notes of 2.1.5.
-  - **The unit of a DRTtools export** (since 2.1.5). The exports write
+    (section 3.9). Data in ohm are labelled in ohm.
+  - **The unit of a DRTtools export.** The exports write
     their impedances in `info.impedance_unit` and record it in the line
     `# impedance_unit:` (section 12.1), but name the columns `..._ohm`
     whatever the unit. In a DRTtools export (a file with a
@@ -514,8 +502,8 @@ file order.
     line gives the unit: the values are in it, the suffix `_ohm` (or
     `_ohms`) of a column name stands for it, and `info.impedance_unit` and
     `info.impedance_unit_source` are both that unit. A fitted export of
-    data in mΩ cm² thus reads back in Ω cm², from `.csv` and `.txt` alike;
-    before 2.1.5 it read back in Ω. The line `# impedance_unit_source:`
+    data in mΩ cm² thus reads back in Ω cm², from `.csv` and `.txt` alike.
+    The line `# impedance_unit_source:`
     describes the file the export was made from and converts nothing; the
     unit of that original file is not carried into `info` (it stays in the
     export's header, and a new export names the export as `source_file`).
@@ -528,7 +516,7 @@ file order.
     `DRTtools:UnsupportedImpedanceUnit`. The units DRTtools writes in the
     line have no prefix; a prefixed unit there would be converted like one
     in a column name. An export without the line (written without
-    `import_info`) is read by its column names, in Ω, as before.
+    `import_info`) is read by its column names, in Ω.
 - Rows with a non-finite or non-positive frequency (placeholder rows such
   as `NaN,NaN,NaN` or `0,NaN,NaN`) are dropped and listed in
   `info.removed_rows`; Z′ and Z″ must be finite on the rows that remain
@@ -568,7 +556,7 @@ errors if fewer than 10 points would remain.
 
 Options are passed as a struct. Missing fields take their defaults; an
 unknown field is an error (`DRTtools:UnknownOption`), so a misspelt option
-never goes unnoticed. The option names are those of 2.0.10.
+never goes unnoticed.
 
 The values of three options may also be written as pyDRTtools spells them.
 Matching is exact, and results, exports and the GUI always show the DRTtools
@@ -714,7 +702,7 @@ search when the base fit suggests it (section 6.3). `opts`:
 |---|---|---|
 | `rho_grid` | `logspace(-4,2,13)` | dimensionless candidates ρ = λ/λ_ref, real and > 0 |
 | `fold_count` | `5` | an integer K ≥ 2 |
-| `folds` | `'interleaved'` | or `'blocked'` (2.0.10) |
+| `folds` | `'interleaved'` | or `'blocked'` |
 | `rule` | `'minimum_mean'` | or `'one_standard_error'` |
 | `fallback_on_boundary` | `'auto'` | `'auto'` (or `true`): a `'minimum_mean'` choice on the first ρ is replaced by the `'one_standard_error'` choice when that ρ is larger; `false`: never (section 6.3) |
 | `penalty_orders` | order of `fit_opts.penalty_type` | e.g. `[1 2]` to choose the order too |
@@ -765,7 +753,7 @@ returns the retained draws of x, chain after chain.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `inductance` | `true` | fit L in the imaginary part; true or false, or 1 or 0 (2, the pyDRTtools `induct_used` that discards inductive data, is refused: use `discard_inductive_rows`). The default was `false` before 2.1.3; without L an inductive tail biases the scores (section 9.1) |
+| `inductance` | `true` | fit L in the imaginary part; true or false, or 1 or 0 (2, the pyDRTtools `induct_used` that discards inductive data, is refused: use `discard_inductive_rows`). Without L an inductive tail biases the scores (section 9.1) |
 | `rbf_type`, `coeff_value`, `shape_control`, `tau_grid` | as `fit_drt` | basis and grid |
 | `penalty_type` | `'1st-order L2'` | or `'2nd-order L2'` |
 | `max_attempts` | `8` | optimizer starts per part; a positive integer of any numeric class |
@@ -817,7 +805,7 @@ Hilbert predictions, their standard deviations and the residuals.
 
 Output: `p` (3 × n, rows height in Ω, μ = ln(τ/1 s), σ in ln τ, sorted by μ)
 and `gamma_fit` on `tau_fine` (section 10). A third output `report`
-(since 2.1.5) records the warnings of the fit: `peak_count` (as requested)
+records the warnings of the fit: `peak_count` (as requested)
 and `exitflags` (the `fmincon` exit flag after each added peak); fewer exit
 flags than `peak_count` means that the fit stopped early
 (`DRTtools:NoPositivePeakResidual`). Pass it to `export_drt` as
@@ -849,13 +837,12 @@ takes `selection` and `import_info`. Section 12 describes the files.
   refused before the axes are touched, and the hold state of the axes is
   the same after the call as before.
   `drttools_plot(result, ax, view, drt_type, opts)` and
-  `drttools_plot(result, ax, view, opts)` take the option `impedance_unit`
-  (since 2.1.6): the unit written in the axis labels in place of Ω, the ohm
+  `drttools_plot(result, ax, view, opts)` take the option `impedance_unit`:
+  the unit written in the axis labels in place of Ω, the ohm
   or the ohm times an area as `read_eis_file` returns it in
   `info.impedance_unit` (`'Ω cm²'`; `'Ohm cm^2'` and similar spellings are
   read too). Without it the labels use `result.import_info.impedance_unit`
-  when `result` has that field, else Ω, so the labels of a result without a
-  unit are those of 2.1.5. Only the labels change, never the values; a
+  when `result` has that field, else Ω. Only the labels change, never the values; a
   prefixed or other unit (`'mΩ'`, `'V'`) is refused with
   `DRTtools:InvalidOptions` before the axes are touched.
 - `drt_display(tau, gamma, type)` converts γ to a display type (section 11);
@@ -901,7 +888,7 @@ edge of the window, choose a grid that reaches past it (Custom range).
 
 | Policy (GUI entry) | Nodes |
 |---|---|
-| `'reciprocal_frequency'` (τ = 1/f (legacy), **default**) | τ = 1/f, the legacy DRTtools grid |
+| `'reciprocal_frequency'` (τ = 1/f (legacy)), the **default** | τ = 1/f |
 | `'characteristic_time'` (τ = 1/(2πf)) | τ = 1/(2πf), no margin |
 | `'custom_range'` (Custom range) | log-uniform from `tau_min_s` to `tau_max_s` with about `points_per_decade` nodes per decade; at least 1 per decade and at most 2000 nodes |
 | explicit vector | any strictly monotone positive nodes in s, any number |
@@ -913,7 +900,7 @@ policy appends nodes past both ends: a scalar d adds d decades on each side,
 the policy stay exactly where they are, and `round(d·ln 10/h)` nodes are
 appended at the mean log spacing h of those nodes, so the shape factor ε and
 the basis width do not change: only the support does. This is the
-`tau_extension` of pyDRTtools 2.4.3. A custom range over the same span would
+`tau_extension` of pyDRTtools. A custom range over the same span would
 change the node spacing and so the basis width as well.
 
 ```matlab
@@ -940,7 +927,7 @@ A peak within about two FWHM of a grid end can be held there by the edge
     slow_margin_decades = log10(tau_N) - log10(1/(2*pi*f_min))
 
 A negative margin means that part of the window lies outside the grid. The
-legacy grid τ = 1/f has margins of −0.80 (fast) and +0.80 (slow) decade:
+default grid τ = 1/f has margins of −0.80 (fast) and +0.80 (slow) decade:
 its first node 1/f_max is log10(2π) ≈ 0.80 decade slower than the fastest
 measurable time 1/(2πf_max). A relaxation between the two is visible in the
 data, but its DRT peak is drawn at the first node (**grid pinning**).
@@ -956,13 +943,12 @@ side frees such a peak.
 
 The 5 % rule misses weak processes in the gap. A peak of 1 % of max γ, or
 mass that merges into the slope of a neighbour, leaves no flagged maximum at
-the edge, and the fit is silently wrong (sections 13.3 and 13.4). Since 2.1.4 every
+the edge, and the fit is silently wrong (sections 13.3 and 13.4). Every
 `fit_drt` therefore also runs the **grid-support check**
 (`diagnostics.grid_check`, `DRTtools:GridSupport`, section 13.3), which
 refits on the extended nodes and needs no peak at the edge.
 
-The fit suggests a wider range (since 2.1.3, Zilong's comment on 2.1.1; the
-grid check counts since 2.1.4):
+The fit suggests a wider range:
 - `diagnostics.pinned_side` says which end each pinned peak is at (−1 fast,
   +1 slow).
 - `diagnostics.suggested_grid` is a `custom_range` policy that ends one
@@ -970,10 +956,10 @@ grid check counts since 2.1.4):
   and on each side of a flagged grid check (`grid_check.sides`), keeps the
   other end, and keeps the node density (rounded to 4 significant digits).
   The density is lowered where needed to keep the range within the 2000
-  nodes of `custom_range` (since 2.1.6 also after the rounding of the two
-  ends, which could give 2001 nodes on a narrow explicit grid).
+  nodes of `custom_range`, also after the rounding of the two
+  ends, which can give 2001 nodes on a narrow explicit grid.
   It is `[]` without a pinned peak or flagged check; with `grid_check =
-  false` only pinned peaks set it, as in 2.1.3.
+  false` only pinned peaks set it.
 - `extend_on_edge_peak = true` refits once on it, at the same λ. The result
   then has `grid_extended = true` and `grid_extension` (`first_grid`,
   `first_peaks`, `grid`, `reason` = `'pinned_peak'`, `'grid_check'` or
@@ -982,8 +968,7 @@ grid check counts since 2.1.4):
   the refit raises its own and carries the grid check of its own grid.
   Nothing happens without a pinned peak or flagged check; there is never a
   second extension. The first fit is then the result and raises its own
-  `RinfTradeOff`, `GridSupport` and `GridCheckFailed` warnings (2.1.5
-  dropped `GridCheckFailed` there; `grid_check.failed` was set).
+  `RinfTradeOff`, `GridSupport` and `GridCheckFailed` warnings.
 - The grid is not changed silently: the option is off by default. A λ
   selected on the first grid is too large on the extended one (section
   13.5), so with automatic selection pass `extend_on_edge_peak = true` to
@@ -1006,14 +991,14 @@ only when both parts have a peak within one node spacing of the end node
 and the measured arc is open there: −Z″ at f_max (fast end) or f_min (slow
 end) is above 5 % of its maximum. The DRT of one part alone, with its
 Gaussian prior and no sign constraint, can ring near an end. None of the
-shipped samples is flagged. Since 2.1.4 `fit_bht` also runs the grid-support
+shipped samples is flagged. `fit_bht` also runs the grid-support
 check, on a `fit_drt` fit of the same data (section 9.1), and adds the sides
 of a flagged check to its `suggested_grid`.
 
 ### 4.4 Examples
 
 ```matlab
-fit = fit_drt(freq, Z);                                        % tau = 1/f (legacy)
+fit = fit_drt(freq, Z);                                        % tau = 1/f (default)
 fit = fit_drt(freq, Z, struct('tau_grid', 'characteristic_time'));    % tau = 1/(2*pi*f)
 policy = struct('mode', 'custom_range', 'tau_min_s', 1e-8, ...
                 'tau_max_s', 1e2, 'points_per_decade', 10);
@@ -1043,7 +1028,7 @@ Each basis function is φ(ε·(ln τ − ln τ_m)) with φ(0) = 1:
 | `'Piecewise linear'` | hat functions between neighbouring nodes | 0, 1, 2 |
 
 `drt_kernels()` returns this table with the FWHM of each φ and the closed-form
-penalty integrals `ip0`, `ip1`, `ip2` (section 6.1). The legacy Inverse quadric (1/√(1+x²)) and Cauchy bases are
+penalty integrals `ip0`, `ip1`, `ip2` (section 6.1). The Inverse quadric (1/√(1+x²)) and Cauchy bases are
 not offered: they decay as 1/|x|, so the integral of the real part diverges.
 
 **Display grid.** γ is drawn on `tau_fine`, the basis range widened on each
@@ -1128,8 +1113,8 @@ always held out together). A fit that fails numerically scores Inf; any
 other error stops the selection.
 
 - **Folds.** `'interleaved'` (default): fold k holds every K-th frequency,
-  so each fold interpolates. `'blocked'`: K contiguous frequency bands, as in
-  2.0.10; each fold then extrapolates over a whole band, which inflates the
+  so each fold interpolates. `'blocked'`: K contiguous frequency bands;
+  each fold then extrapolates over a whole band, which inflates the
   standard error.
 - **Rules.** `'minimum_mean'` takes the lowest mean score.
   `'one_standard_error'` takes the largest ρ whose mean score is within one
@@ -1154,15 +1139,15 @@ other error stops the selection.
   lower-end choice.
 - `DRTtools:SelectionAtGridBoundary` warns when the choice that is kept is
   the first or last ρ; widen `rho_grid` then.
-- **The grid is checked before the search** (since 2.1.4). The search runs
+- **The grid is checked before the search.** The search runs
   on one fixed grid, and a λ selected on a grid that lacks support is a
   poor λ for an extended grid: on the boundary spectra (section 13.4) the
-  λ selected on τ = 1/f and reused on the extended grid gave R∞ = 0.52 Ω
-  for C07 (truth 2 Ω) in 2.1.3. `select_lambda_cv` therefore first fits
+  λ selected on τ = 1/f and reused on the extended grid gives R∞ = 0.52 Ω
+  for C07 (truth 2 Ω). `select_lambda_cv` therefore first fits
   `fit_opts` at `fit_opts.lambda` (default 1e-3) with
   `extend_on_edge_peak = false` and the grid check on (unless
-  `fit_opts.grid_check = false`); its warnings are not raised (since 2.1.6
-  they are not left in `lastwarn` either), and its `diagnostics` are
+  `fit_opts.grid_check = false`); its warnings are not raised (nor left
+  in `lastwarn`), and its `diagnostics` are
   returned as `sel.grid_diagnostics`.
   - With `fit_opts.extend_on_edge_peak = true`, when that base fit has a
     pinned peak or a flagged grid check with sides (it sets
@@ -1176,7 +1161,7 @@ other error stops the selection.
   - Without the option, a pinned peak or a flagged check of the base fit
     raises `DRTtools:SelectionGridSupport` once, naming the side and the
     remedy; it also says when the option was set but no grid is suggested.
-    The selection itself is that of 2.1.3.
+    The search itself runs on the requested grid.
 
   The grid decision is taken at `fit_opts.lambda`, because the selected λ
   is not known until the grid is fixed. With `cv_min` (orders 1 and 2) on
@@ -1305,21 +1290,21 @@ A fixed-seed pilot tries 256 rejection proposals for the fitted posterior.
 If at least eight are accepted, the sampler uses rejection for every chain.
 Otherwise a second pilot of 16384 proposals estimates the acceptance rate,
 and the sampler uses rejection if the run would need at most 2e7 proposals
-at that rate, about a minute (since 2.1.5). If neither pilot passes, or the
-proposal cannot be constructed, it uses reflected HMC, exactly as before.
+at that rate, about a minute. If neither pilot passes, or the
+proposal cannot be constructed, it uses reflected HMC.
 The pilot draws are discarded, and their random stream is fixed, so the
 choice depends only on the fit and `total_draws`. `post.sampler` records the
 selected method.
 
 The second pilot matters where the rejection acceptance is below 8 in 256
 (3 %) but not tiny. On the grid that the extend button suggests for the
-Boundary-20 case C09 at λ = 1e-3, the acceptance is 0.47 %: 2.1.4 ran HMC,
-which ended after about 4 minutes with R̂ 1.16, while rejection draws
+Boundary-20 case C09 at λ = 1e-3, the acceptance is 0.47 %: HMC ends after
+about 4 minutes with R̂ 1.16, while rejection draws
 20000 in about 10 s with R̂ 1.001. C17 at the λ of minimum-mean CV, on the
 default grid, is a second example (HMC 331 s and R̂ 1.10; rejection 3.6 s
 and R̂ 1.001). Among the shipped samples, only `quickstart_two_rc` at λ = 0.1
 on a grid extended 1.5 decades switches; the others have no hit in either
-pilot and keep HMC with the draws of 2.1.4.
+pilot and use HMC.
 Pass `sampler = 'hmc'` or `'rejection'` to select a method directly.
 
 On a sharp spectrum the MAP often has only a few positive coefficients.
@@ -1332,11 +1317,11 @@ coefficients whose MAP value is zero.
 
 Both methods split `total_draws` and `burn_in` evenly over `chains`
 (default four), keeping 10000 of 20000 draws by default. Rejection draws
-are independent from the first one, so since 2.1.6 the rejection sampler
-draws only the `total_draws − burn_in` retained draws instead of drawing
-and discarding the burn-in; `total_draws`, `burn_in` and `draws_used` keep
+are independent from the first one, so the rejection sampler
+draws only the `total_draws − burn_in` retained draws and no burn-in;
+`total_draws`, `burn_in` and `draws_used` keep
 their meaning, and the progress still counts up to `total_draws`. HMC
-discards its burn-in as before. HMC starts chain 1 at the MAP
+discards its burn-in. HMC starts chain 1 at the MAP
 plus 0.1 unconstrained marginal standard deviation and disperses the other
 starts. Each HMC trajectory has a random travel time in (0, π/2).
 A fixed `seed` and `generator` reproduce the draws. The caller's random
@@ -1347,8 +1332,8 @@ Rescaling (normalizing) the coefficients would not help HMC on such
 spectra. `HMC_exact` already whitens the posterior with its Cholesky factor
 (after a diagonal equilibration for round-off), and a positive diagonal
 scaling maps γ ≥ 0 onto itself, so the trajectories in the whitened frame are
-the same. On the reviewer's single-RC spectrum, rescalings over six decades
-changed the bounce count by less than 2 %. What makes HMC slow there is the
+the same. On a single-RC spectrum, rescalings over six decades
+change the bounce count by less than 2 %. What makes HMC slow there is the
 geometry: most coefficients sit on γ = 0 and the walls are nearly parallel.
 The rejection sampler avoids this by drawing those coefficients from
 exponential proposals instead of bouncing off them.
@@ -1357,7 +1342,7 @@ exponential proposals instead of bouncing off them.
 It is normally 1 for independent rejection draws.
 `proposal_acceptance_rate` measures the fraction of envelope proposals
 accepted through the last requested draw of each chain. It excludes the
-pilot (and, since 2.1.6, there are no burn-in draws to include). HMC
+pilot; the rejection sampler draws no burn-in. HMC
 reports NaN for this field.
 `max_reflections` and `capped_transitions` apply to HMC.
 
@@ -1389,13 +1374,13 @@ past the data, HMC can cap a quarter of its trajectories and still
 converge, slowly (C01 at λ = 0.01: R̂ 1.009 after 20000 draws, about 23
 minutes). On the grids that `suggested_grid` gives for C10, C12 and C13 at
 λ = 1e-3, neither pilot has a hit, and HMC runs for about 4 to 6 minutes
-to R̂ 1.10 to 1.23, as in 2.1.4: no sampler of DRTtools draws a reliable
+to R̂ 1.10 to 1.23: no sampler of DRTtools draws a reliable
 band of these posteriors at that λ (shorter HMC travel times reduce the
 bounces but mix no better). A larger λ helps: at λ = 0.1 on the same grids
 the rejection sampler draws in about a second. Both
 methods also check that at least five of the first 100 transitions move
-and that at least one retained transition moves (for rejection, since
-2.1.6, the first 100 retained draws, or all of them when a chain keeps
+and that at least one retained transition moves (for rejection,
+the first 100 retained draws, or all of them when a chain keeps
 fewer). Rejection sampling stops
 if a chain obtains no draw in 65536 consecutive proposals. A forced method
 that stalls can be changed with `sampler` while keeping the fit and λ fixed.
@@ -1426,30 +1411,25 @@ Z_H′ = R∞ + A_re·γ_im, each with a band from the posterior and the noise.
 - **Restricted likelihood.** R∞ and L have a flat prior: the marginal
   likelihood is taken on the orthogonal complement of their columns, so they
   do not bias σ_n, σ_β and σ_λ; pyDRTtools has the same default.
-  `legacy_prior = true` puts the published prior I/σ_β² on them too, as the
-  legacy DRTtools did. The BHT of pyDRTtools up to 2.3 (`legacy_prior=True`
-  of pyDRTtools) needs `legacy_prior`, `inductance` and
+  `legacy_prior = true` puts the published prior I/σ_β² on them too. The BHT of pyDRTtools with `legacy_prior=True`
+  needs `legacy_prior`, `inductance` and
   `published_noise_assignment` all true (section 16.2).
-- **Posterior on noise-free data** (since 2.1.5). The posterior of each part
+- **Posterior on noise-free data.** The posterior of each part
   comes from the Cholesky factor of its precision
   H = AᵀA/σ_n² + prior. On noise-free data σ_n can be 1e-8 of the data and
   H singular to working precision: for C20 of the boundary study (section
-  13.4) its condition is about 1e18, and 2.1.4 stopped with
-  `DRTtools:BHTFitFailed` ("posterior precision is singular"). When the
-  Cholesky factorization fails, the posterior is now computed from the QR
+  13.4) its condition is about 1e18. When the
+  Cholesky factorization fails, the posterior is computed from the QR
   factorization of the stacked system [A/σ_n; prior square root], whose
   condition is the square root of that of H. C20 then completes (its scores
   are low: its slow process lies past the measured band). A fit that the
-  Cholesky factorization handles takes the same path as before, so its
-  values do not change.
-- **A part without signal** (since 2.1.6). When a part is identically zero
+  Cholesky factorization handles uses the Cholesky factor.
+- **A part without signal.** When a part is identically zero
   after removing R∞ (real part) or L (imaginary part), as Z″ of a pure
-  resistor `Z = 10 + 0i` or Z′ of a pure inductor, the BHT has nothing to fit: the scale of the
-  hyperparameter search is log 0, and 2.1.5 stopped with
-  `DRTtools:BHTFitFailed` ("No BHT imaginary start reached a finite
-  marginal likelihood"). `fit_bht` now raises `DRTtools:BHTNoSignal`,
+  resistor `Z = 10 + 0i` or Z′ of a pure inductor, the BHT has nothing to fit (the scale of the
+  hyperparameter search would be log 0), and `fit_bht` raises `DRTtools:BHTNoSignal`,
   naming the part. Only an exactly zero part is caught: a pure R + iωL, or
-  a resistor with noise of 1e-9 Ω, still runs as in 2.1.5 (round-off
+  a resistor with noise of 1e-9 Ω, still runs (round-off
   leaves the data of the part nonzero).
 - **Search.** The hyperparameters are searched as ratios to RMS scales of the
   data and of the DRT columns of the design (independent of the impedance and
@@ -1466,7 +1446,7 @@ Z_H′ = R∞ + A_re·γ_im, each with a band from the posterior and the noise.
   `DRTtools:BHTHyperparameterBoundary` about σ_n or σ_β at a bound or σ_λ at
   the lower one, naming which; σ_λ at the upper limit is a result, not a
   warning.
-- L is fitted with `inductance = true`, the default since 2.1.3 and the
+- L is fitted with `inductance = true`, the default and the
   published BHT. Without L the imaginary fit cannot follow an inductive tail
   (Z″ > 0 at high frequency): it puts negative γ at the shortest τ, and the
   Hilbert prediction of Z′ misses the data at both ends of the arc. On two
@@ -1483,7 +1463,7 @@ Z_H′ = R∞ + A_re·γ_im, each with a band from the posterior and the noise.
   penalty_type '1st-order L2' or '2nd-order L2'; got '0th-order L2'.", and
   the GUI shows this message in the "BHT Fit Failed" dialog. Section 16
   gives the BHT penalties of pyDRTtools.
-- **Grid support** (`grid_check`, default `true`, since 2.1.4). The BHT
+- **Grid support** (`grid_check`, default `true`). The BHT
   has the same blind spot as the DRT fit (section 13). A weak fast process
   in the 0.8-decade gap of τ = 1/f leaves no peak at the end of either
   DRT, so the edge rule above raises nothing, yet the Hilbert prediction of
@@ -1531,8 +1511,8 @@ the data are valid. Read them together with the residual plots.
 
 **Residual bands.** The band of the real residual uses σ_n of the real fit,
 the noise the measured Z′ actually contains (and likewise for Z″). The
-published BHT, the legacy code and 2.0.10 used the other part's σ_n; set
-`published_noise_assignment = true` to reproduce them.
+published BHT uses the other part's σ_n; set
+`published_noise_assignment = true` to reproduce it.
 
 The scores use a seeded RNG (`seed` 0), so a run is reproducible.
 
@@ -1604,8 +1584,7 @@ The GUI menu lists the γ types first (1, 2, 5), then the densities (3, 4, 6).
 table. The table gives the units for data in Ω; for area-specific data
 (section 2.2) Ω stands for that unit, which the GUI and
 `drt_display(tau, gamma, type, opts)` with `impedance_unit` write in the
-labels since 2.1.6 (section 3.9). (The legacy "g vs frequency" type used the wrong Jacobian, and its
-"gamma vs frequency" axis was 1/τ labelled as a frequency.)
+labels (section 3.9).
 
 ---
 
@@ -1649,22 +1628,22 @@ Each file starts with `# key: value` lines:
 | `selection_rule`, `selection_rule_applied`, `selection_fallback`, `rho`, `fold_count`, `folds` | when λ came from `select_lambda_cv` (`selection`): the requested rule, the rule that made the choice and 1 when the lower-end fallback replaced it (else 0) |
 | `sigma_noise`, `weights` | `fit_drt` results: the noise estimate `fit.sigma_noise` (ohm, or a multiplier of the given std when weighted), and the `weights` option as `none`, `relative`, `scalar <value>` or `per-frequency (<N> values)` |
 | `tau_grid_policy`, `tau_min_s`, `tau_max_s`, `N_tau` | the τ grid |
-| `fast_margin_decades`, `slow_margin_decades` | `diagnostics.margins` (since 2.1.4, as are the keys below up to `grid_check_peaks_at_new_end`) |
+| `fast_margin_decades`, `slow_margin_decades` | `diagnostics.margins` |
 | `tau_extension` | `fast, slow` decades, only when the grid policy has a nonzero `tau_extension` |
 | `grid_extended` | 1 when the result was refitted on an extended grid (`extend_on_edge_peak` or the GUI button), or when the selection searched on one; else 0 |
-| `first_grid_policy`, `first_grid_tau_min_s`, `first_grid_tau_max_s`, `first_grid_N_tau`, `grid_extension_reason`, `lambda_reselected` | only when `grid_extended` is 1: the first grid, the `reason`, and 1 when λ was selected on the extended grid (0 for a `fit_drt` refit at the same λ). For a BHT, whose hyperparameters are optimized again, `lambda_reselected` is `not applicable (BHT hyperparameters)` (2.1.4 wrote 0) |
+| `first_grid_policy`, `first_grid_tau_min_s`, `first_grid_tau_max_s`, `first_grid_N_tau`, `grid_extension_reason`, `lambda_reselected` | only when `grid_extended` is 1: the first grid, the `reason`, and 1 when λ was selected on the extended grid (0 for a `fit_drt` refit at the same λ). For a BHT, whose hyperparameters are optimized again, `lambda_reselected` is `not applicable (BHT hyperparameters)` |
 | `pinned_peaks` | number of pinned peaks (`fit_bht`: of pinned ends) |
 | `extrapolated_area_fast_ohm`, `extrapolated_area_slow_ohm` | `diagnostics.extrapolated_area` (not for `fit_bht`) |
-| `grid_check` | `not run`, `not needed`, `failed` (the refit failed numerically, `DRTtools:GridCheckFailed`), `ok` or `flagged`. `not needed`: the grid already reaches far enough past the data that the check adds no node and refits nothing (`grid_check.needed` false; 2.1.4 wrote `ok`). When flagged also `grid_check_side` (`fast`, `slow` or `fast and slow`), `grid_check_delta_R_inf_ohm` (`not fitted` without R∞) and `grid_check_rss_ratio` |
+| `grid_check` | `not run`, `not needed`, `failed` (the refit failed numerically, `DRTtools:GridCheckFailed`), `ok` or `flagged`. `not needed`: the grid already reaches far enough past the data that the check adds no node and refits nothing (`grid_check.needed` false). When flagged also `grid_check_side` (`fast`, `slow` or `fast and slow`), `grid_check_delta_R_inf_ohm` (`not fitted` without R∞) and `grid_check_rss_ratio` |
 | `grid_check_peaks_at_new_end` | rows of the check's peak table with `at_new_end`, when a check ran and was needed |
 | `export_grid`, `drt_type` | `fine` or `measurement`, and the display type (DRT export only) |
-| `seed`, `total_draws`, `burn_in`, `interval_probability`, `ess_min`, `chains`, `max_reflections`, `rhat_max` | Bayesian sampling (with `posterior`; the last three since 2.1.3) |
-| `sampler`, `proposal_acceptance_rate`, `acceptance_rate`, `capped_transitions` | the sampler of `sample_drt_posterior` (with `posterior`, after the keys above, since 2.1.6): `hmc` or `rejection`; accepted / proposed draws of the rejection sampler (`not applicable (HMC)` for HMC); the share of retained transitions that moved; the HMC trajectories that reached `max_reflections` (0 for rejection) |
+| `seed`, `total_draws`, `burn_in`, `interval_probability`, `ess_min`, `chains`, `max_reflections`, `rhat_max` | Bayesian sampling (with `posterior`) |
+| `sampler`, `proposal_acceptance_rate`, `acceptance_rate`, `capped_transitions` | the sampler of `sample_drt_posterior` (with `posterior`, after the keys above): `hmc` or `rejection`; accepted / proposed draws of the rejection sampler (`not applicable (HMC)` for HMC); the share of retained transitions that moved; the HMC trajectories that reached `max_reflections` (0 for rejection) |
 | `seed`, `num_mc_samples`, `legacy_prior`, `published_noise_assignment`, `s_res_re` … `s_JSD_im` | BHT result |
 | `peak_count` | with `peaks` |
-| `warnings` | always the last line: the `DRTtools:` warnings of the selection, the fit, the posterior and the peak fit, comma-separated, or `none`. They are derived from the results, under the conditions in which the functions raise them: `SelectionGridSupport`, then `SelectionFallback` or `SelectionAtGridBoundary` (from `selection`); `GridEdgePeak`, `OpenLowFrequencyTail`, `NoiseScaleUndefined`, `RinfTradeOff`, `GridSupport` (`fit_drt`); `BHTHyperparameterBoundary`, `BHTNotConverged`, `BHTInductiveDataWithoutL`, `GridEdgePeak`, `GridSupport` (`fit_bht`, from the exit flags, bounds and noise of its parts); `HMCReflectionLimit`, `HMCNotConverged`, `LowEffectiveTailSupport` (`posterior`: `capped_transitions` > 0, `rhat_max` > 1.05, fewer than 10 effective draws per tail); `PeakFitNotConverged`, `NoPositivePeakResidual` (`peak_report`, the third output of `fit_gaussian_peaks`). The BHT, sampling and peak warnings are listed since 2.1.5; 2.1.4 wrote `none` for them. `FitNotIdentifiable` leaves no trace in the result and is not listed, and peak warnings are listed only when `peak_report` is given (the GUI passes it). `GridCheckFailed` (a refit or a BHT proxy fit of the grid check that failed numerically) is listed for both. Warnings of the import and of `setup_drttools` (`PositiveImaginaryColumn`, `OldMatlab`) are not warnings of a result and are not listed |
+| `warnings` | always the last line: the `DRTtools:` warnings of the selection, the fit, the posterior and the peak fit, comma-separated, or `none`. They are derived from the results, under the conditions in which the functions raise them: `SelectionGridSupport`, then `SelectionFallback` or `SelectionAtGridBoundary` (from `selection`); `GridEdgePeak`, `OpenLowFrequencyTail`, `NoiseScaleUndefined`, `RinfTradeOff`, `GridSupport` (`fit_drt`); `BHTHyperparameterBoundary`, `BHTNotConverged`, `BHTInductiveDataWithoutL`, `GridEdgePeak`, `GridSupport` (`fit_bht`, from the exit flags, bounds and noise of its parts); `HMCReflectionLimit`, `HMCNotConverged`, `LowEffectiveTailSupport` (`posterior`: `capped_transitions` > 0, `rhat_max` > 1.05, fewer than 10 effective draws per tail); `PeakFitNotConverged`, `NoPositivePeakResidual` (`peak_report`, the third output of `fit_gaussian_peaks`). `FitNotIdentifiable` leaves no trace in the result and is not listed, and peak warnings are listed only when `peak_report` is given (the GUI passes it). `GridCheckFailed` (a refit or a BHT proxy fit of the grid check that failed numerically) is listed for both. Warnings of the import and of `setup_drttools` (`PositiveImaginaryColumn`, `OldMatlab`) are not warnings of a result and are not listed |
 
-The lines of 2.1.3 keep their keys, values and order; the grid lines come
+The grid lines come
 after `N_tau` and before `export_grid`. `frequency_unit` and
 `imaginary_convention` describe the source file; the
 exported columns are always in Hz with signed Z″, and `read_eis_file` reads
@@ -1674,10 +1653,10 @@ the source file; `impedance_unit` describes the exported values. The column
 names keep the suffix `_ohm` for every unit, so that they stay the same for
 the programs that parse them; `read_eis_file` takes the unit of a DRTtools
 export from its `impedance_unit` line (section 2.2), so an export of data
-in mΩ cm² reads back exactly and in Ω cm² (before 2.1.5: in Ω). Read back
+in mΩ cm² reads back exactly and in Ω cm². Read back
 and exported again, it writes `impedance_unit: Ω cm²` and
-`impedance_unit_source: Ω cm²`. The column names keep their 2.1.5 names in
-2.1.6 too, although the GUI plots now show the area-specific unit: under
+`impedance_unit_source: Ω cm²`. The column names stay the same although
+the GUI plots show the area-specific unit: under
 `impedance_unit: Ω cm²` every `_ohm` column and key is in Ω cm², and
 `L_henry` (section 12.2) is in H cm². An `export_drt` file is not a spectrum;
 `read_eis_file` refuses it (`DRTtools:NotASpectrum`).
@@ -1740,25 +1719,25 @@ on the slope next to it), and the part of its resistance the basis cannot
 reach goes into R∞. The piecewise-linear basis is zero outside its nodes and
 behaves the same way.
 
-### 13.2 The legacy 0.8-decade gap
+### 13.2 The 0.8-decade gap of τ = 1/f
 
-The legacy grid places its nodes at τ = 1/f, so τ_1 = 1/f_max. The fastest
+The default grid places its nodes at τ = 1/f, so τ_1 = 1/f_max. The fastest
 time the data resolve is 1/(2πf_max), log10(2π) ≈ 0.80 decade faster. A
 process with a time constant in that gap has its −Z″ apex inside the
-measured range, yet the legacy DRT puts its peak at the grid floor, up to
-0.8 decade too slow, and R∞ absorbs part of its resistance. (The legacy grid
+measured range, yet the DRT on this grid puts its peak at the grid floor, up to
+0.8 decade too slow, and R∞ absorbs part of its resistance. (The grid
 is shifted, not narrowed: it has a 0.8-decade margin at the slow end.) The
-forward model of the legacy grid is exact; the defect is only the missing
+forward model on this grid is exact; the defect is only the missing
 margin on the fast side.
 
 ### 13.3 The checks
 
 The edge-peak rule of section 4.3 needs a maximum of at least 5 % of max γ
 near the grid end. A weak process in the gap of section 13.2 does not leave
-one: in the boundary study of 2.1.3 (section 13.4) the edge maxima of C10,
-C12 and C13 (0.1 Ω at 2.5 µs beside 10 Ω) had 0.7 to 0.9 % of max γ, and
-C11 and C17 had no maximum near the edge at all. Six of the 13 fast-gap
-spectra raised no warning at λ = 1e-3. Lowering the threshold cannot fix
+one: in the boundary study (section 13.4) the edge maxima of C10,
+C12 and C13 (0.1 Ω at 2.5 µs beside 10 Ω) have 0.7 to 0.9 % of max γ, and
+C11 and C17 have no maximum near the edge at all. Six of the 13 fast-gap
+spectra leave no flagged edge peak at λ = 1e-3. Lowering the threshold cannot fix
 this, because the missing maximum is the defect itself.
 
 **The grid-support check** (`check_tau_grid`, run by `fit_drt` with
@@ -1803,29 +1782,28 @@ The calibration is for default options. Over other common settings of the
 seven shipped samples (τ = 1/f and τ = 1/(2πf), with and without
 inductance, 1st- and 2nd-order penalty, λ = 1e-2 to 1e-5; 224 fits) the
 check is flagged in 24 fits: the three LIB spectra with inductance fitted
-on τ = 1/f, on the fast side. The edge-peak rule of 2.1.3 already reports a
+on τ = 1/f, on the fast side. The edge-peak rule already reports a
 pinned peak at that end in 21 of them.
 
 A flagged check raises `DRTtools:GridSupport`, which names the side, the R∞
 of both fits and the residual ratio. It sets `diagnostics.suggested_grid`
 for its sides, so `extend_on_edge_peak` and the GUI button refit on it
-(section 4.3). The check never changes the fitted values: with every option
-at its default the fit is that of 2.1.3. It costs one extra fit on a longer
-grid. Since 2.1.5 that refit computes only the basis columns of the added
+(section 4.3). The check never changes the fitted values. It costs one extra fit on a longer
+grid. That refit computes only the basis columns of the added
 nodes: the others are those of the fit, which `assemble_A` reuses, to the
 bit. The first fit of a spectrum with the check takes 1.4 to 1.6 times as
-long as one without it (2.1.4: 2.2 to 2.5 times; LIB_data, 107
+long as one without it (LIB_data, 107
 frequencies: 0.49 s against 0.34 s; measured on one machine, MATLAB R2026b,
 with the stored columns cleared). A repeated fit of the same data reuses
-every column and is faster than in 2.1.4; the check is then the larger part
+every column; the check is then the larger part
 of it.
 `grid_check = false` turns it off. A side that already reaches
 one decade past the window is not extended, so a wide custom range is not
 refitted at all (`needed` false).
 
 A refit that fails numerically (`DRTtools:FitSolverFailed`, or a matrix
-that is not positive definite) no longer stops `fit_drt`, as it did in
-2.1.4: the fit stands, `grid_check.failed` is true with the message in
+that is not positive definite) does not stop `fit_drt`:
+the fit stands, `grid_check.failed` is true with the message in
 `grid_check.failure`, the grid is not checked (`flagged` false), and
 `DRTtools:GridCheckFailed` says so; the export header writes
 `grid_check: failed`. Any other error of the refit is raised. In
@@ -1851,8 +1829,7 @@ labels each row:
 A fit without peaks (γ ≡ 0, as at a very large λ, or no maximum of 1 %
 prominence) has nothing to pair: when the fit has none, every peak of the
 refit is `new`; when the refit has none, every peak of the fit is `lost`;
-when neither has one, the table has no rows. (Until 2.1.5 one side without
-peaks stopped `check_tau_grid` with an index error.)
+when neither has one, the table has no rows.
 
 The table is a MATLAB `table`, one row per pair or unpaired peak, sorted by
 time, with the variables `label`, `tau_original` [s], `gamma_original` [Ω],
@@ -1896,7 +1873,7 @@ When the check is flagged, refit on a grid that reaches past the data: a
 policy with `tau_extension`, `diagnostics.suggested_grid`, or
 `extend_on_edge_peak = true`. With automatic λ, let `select_lambda_cv`
 extend the grid before the search (section 6.3). Then read the peak table
-and section 13.8 before interpreting a peak in the former gap.
+and section 13.8 before interpreting a peak in the gap of the first grid.
 
 ### 13.4 λ-stability is not evidence at the grid edge
 
@@ -1909,45 +1886,42 @@ check instead, and refit on a wider grid: a free peak stays put, a pinned one
 moves with the edge.
 
 The converse also holds: the grid limits what λ can achieve, and λ limits
-what the grid can achieve. The boundary study of 2.1.3 (Yuhao, 24 November
-2026; the spectra and results are in `tests/fixtures/boundary20/`) fits 20
+what the grid can achieve. The boundary study (the spectra and results are in `tests/fixtures/boundary20/`) fits 20
 synthetic RC spectra, 1 Hz to 100 kHz, with Z = 2 Ω + Σ R_k/(1 + i2πfτ_k).
 In 13 of them (C05–C17) the target sits in the gap of τ = 1/f, mostly at
 2.5 µs. A target counts as recovered when exactly one maximum of
 prominence ≥ 1 % of R·ε/√π lies in its catchment, within 0.10 decade of the
 true time. `tools/run_boundary20.m` reproduces the table from
-`native_2.1.4.csv`; the 2.1.3 values are those of `native_2.1.3.csv`.
+`native_gridcheck.csv`.
 
-| Recovered of 13 | τ = 1/f | 1.5-decade extension (`tau_extension`) | τ = 1/(2πf) | `extend_on_edge_peak`, 2.1.3 | `extend_on_edge_peak`, 2.1.4 | λ selected on the extended grid (2.1.4) |
-|---|---|---|---|---|---|---|
-| λ = 1e-3 | 0 | 7 | 7 | 7 | 7 | — |
-| λ = 1e-5 | 0 | 11 | 11 | 8 | 11 | — |
-| min CV | 0 | 11 | 11 | 7 | 10 | 11 |
-| one-SE CV | 0 | 11 | 11 | 7 | 10 | 11 |
+| Recovered of 13 | τ = 1/f | 1.5-decade extension (`tau_extension`) | τ = 1/(2πf) | `extend_on_edge_peak` | λ selected on the extended grid |
+|---|---|---|---|---|---|
+| λ = 1e-3 | 0 | 7 | 7 | 7 | — |
+| λ = 1e-5 | 0 | 11 | 11 | 11 | — |
+| min CV | 0 | 11 | 11 | 10 | 11 |
+| one-SE CV | 0 | 11 | 11 | 10 | 11 |
 
-Under CV, the `extend_on_edge_peak` columns reuse the λ selected on τ = 1/f
+Under CV, the `extend_on_edge_peak` column reuses the λ selected on τ = 1/f
 for the refit; the last column passes `extend_on_edge_peak = true` to
 `select_lambda_cv` (section 6.3). On τ = 1/f no target is recovered under
 any λ. On an extended grid λ = 1e-3 recovers only 7: C10, C12, C13 and C17
 are refitted but drawn at 0.43 to 0.59 times their time, because at that λ
-the penalty pulls the weak peak into its neighbour. With every option at
-its default, the 2.1.4 results on τ = 1/f, the 1.5-decade extension and
-τ = 1/(2πf) equal those of 2.1.3 in every workflow; only the warnings
-differ. On τ = 1/f the gap cases warn as follows:
+the penalty pulls the weak peak into its neighbour. On τ = 1/f the gap
+cases warn as follows:
 
 | Gap cases (13) | λ = 1e-3 | λ = 1e-5 | min CV |
 |---|---|---|---|
-| `GridEdgePeak` (2.1.3 and 2.1.4) | 7 | 8 | 8 |
-| `GridSupport` (2.1.4) | 12 | 12 | 12 |
-| no warning, 2.1.3 | 6 (C10–C14, C17) | 5 (C10–C14) | 5 (C10–C14) |
-| no warning, 2.1.4 | 1 (C11) | 1 (C11) | 1 (C11) |
+| `GridEdgePeak` | 7 | 8 | 8 |
+| `GridSupport` | 12 | 12 | 12 |
+| no `GridEdgePeak` | 6 (C10–C14, C17) | 5 (C10–C14) | 5 (C10–C14) |
+| no warning | 1 (C11) | 1 (C11) | 1 (C11) |
 
 The grid check also flags C04 at λ = 1e-3 (a target at the first node,
 which is pinned) and C19 (a target faster than the band); it flags none of
 the controls C01, C02, C03 and C18. C20 (a target slower than the band) has
 an open tail, so the check leaves its slow side alone (section 13.3); its
 peak is pinned at the slow end and it raises `GridEdgePeak` and
-`OpenLowFrequencyTail`, as in 2.1.3. In the CV workflows `select_lambda_cv`
+`OpenLowFrequencyTail`. In the CV workflows `select_lambda_cv`
 reports these 15 spectra (the 12 gap cases, C04, C19 and C20) with
 `DRTtools:SelectionGridSupport` when the option is not set.
 
@@ -1981,14 +1955,14 @@ resistance). In the boundary study (truth R∞ = 2 Ω):
 | C07 (10 Ω at 1.6 µs), τ = 1/f, λ = 1e-3 | 8.93 | no (`GridSupport`, `GridEdgePeak`) |
 | C07, 1.5-decade extension, λ = 1e-3 | 0.80 | yes |
 | C07, 1.5-decade extension, λ = 1e-5 | 1.74 | yes |
-| C07, min CV on τ = 1/f, λ reused on the extended grid (2.1.3 route) | 0.52 | yes |
+| C07, min CV on τ = 1/f, λ reused on the extended grid | 0.52 | yes |
 | C07, min CV with λ selected on the extended grid | 1.80 | yes |
 | C19 (10 Ω at 1 µs, faster than the band), `extend_on_edge_peak`, λ = 1e-3 | 0 | yes |
 | C19, `extend_on_edge_peak`, λ = 1e-5 | 1.41 | yes |
 
 The target time and area of C07 are recovered in all extended rows; R∞ is
 not. A λ selected on the deficient grid is too large for the extended one
-(0.52 Ω against 1.80 Ω), which is why `select_lambda_cv` can now select λ
+(0.52 Ω against 1.80 Ω), which is why `select_lambda_cv` can select λ
 on the extended grid (section 6.3).
 
 ### 13.6 Check peaks against the −Z″ apex
@@ -2019,17 +1993,16 @@ below −40° at f_min. Options:
   the remaining arcs, and refit the full spectrum once as a check that the
   fast peaks do not depend on the cut. State the cut in any report.
 - **Use relative weighting** (`weights = 'relative'`), so that each frequency
-  counts by its relative error and the tail no longer dominates. The fit
+  counts by its relative error and the tail does not dominate. The fit
   and the λ it needs do not depend on the unit of Z (section 7).
 - Do not interpret a large peak at the slow end of the grid, or γ rising into
   the slow edge, as a process: it is the tail.
 - Do not extend the grid on the slow side to fit the tail. The grid check
   does not extend that side when `open_tail` is set (section 13.3), so it
   does not report the tail as missing support. A peak pinned at the slow
-  end still raises `DRTtools:GridEdgePeak` and sets `suggested_grid`, as in
-  2.1.3.
+  end still raises `DRTtools:GridEdgePeak` and sets `suggested_grid`.
 
-DRTtools 2.1.6 has no Warburg or series-capacitance term; fit such
+DRTtools 2.2.1 has no Warburg or series-capacitance term; fit such
 elements with an equivalent-circuit model where they matter.
 
 ### 13.8 What an extended grid does not establish
@@ -2037,7 +2010,7 @@ elements with an equivalent-circuit model where they matter.
 An extended grid lets the data place a process that the default grid could
 not reach. It does not create information that the data lack, and a flagged
 check that disappears on the extended grid does not certify the peaks
-there. The boundary study (`native_2.1.4.csv`) shows four limits:
+there. The boundary study (`native_gridcheck.csv`) shows four limits:
 
 - **A weak peak beside a strong one is a matter of λ, not of the grid.** C02
   (0.1 Ω at 100 µs, well inside the grid, beside 10 Ω) is drawn at 0.53 of
@@ -2078,7 +2051,7 @@ All identifiers start with `DRTtools:`. Warnings never stop a run.
 | Identifier | Type | Cause |
 |---|---|---|
 | `UnknownOption` | error | an option field the function does not know |
-| `InvalidOptions` | error | options that are not a scalar struct (or `[]`), a `max_iterations` of `fit_gaussian_peaks` that is not a positive integer, or an `impedance_unit` of `drttools_plot` or `drt_display` (or a `result.import_info.impedance_unit` of `drttools_plot`) that is not the ohm or the ohm times an area (since 2.1.6, section 3.9) |
+| `InvalidOptions` | error | options that are not a scalar struct (or `[]`), a `max_iterations` of `fit_gaussian_peaks` that is not a positive integer, or an `impedance_unit` of `drttools_plot` or `drt_display` (or a `result.import_info.impedance_unit` of `drttools_plot`) that is not the ohm or the ohm times an area (section 3.9) |
 | `MissingToolbox` | error | `setup_drttools`, `fit_bht` and `fit_gaussian_peaks` (`check_optimization_toolbox`): the Optimization Toolbox is not licensed, or `optimoptions`, `fminunc` or `fmincon` is not found; the message says which, names the missing functions and the functions that need no toolbox (Requirements at the top) |
 | `OldMatlab` | warning | `setup_drttools`: MATLAB older than R2026a |
 | `FileNotFound`, `NoNumericData`, `MalformedTextInput`, `MissingMatFields`, `MalformedMatFile`, `InvalidImpedanceColumns` | error | the file cannot be read as a spectrum |
@@ -2115,8 +2088,8 @@ All identifiers start with `DRTtools:`. Warnings never stop a run.
 | `HMCInfeasibleDraw` | error | a draw outside the constraints beyond round-off |
 | `BHTNotConverged`, `BHTHyperparameterBoundary` | warning | BHT optimizer: no convergence, or σ_n or σ_β at a bound or σ_λ at the lower one (σ_λ at the upper limit sets `sigma_lambda_at_limit` instead, section 9.1) |
 | `BHTInductiveDataWithoutL` | warning | `fit_bht` with `inductance = false` on an inductive tail: the highest-frequency points (at least two) have Z″ > 0, the largest above 3 σ_n of the imaginary fit (section 9.1) |
-| `BHTFitFailed` | error | no BHT start reached a finite likelihood, or a posterior that neither the Cholesky nor the QR factorization can compute (since 2.1.5 a precision that is singular to working precision, as on noise-free data, is computed by QR, section 9.1) |
-| `BHTNoSignal` | error | `fit_bht`: the real or imaginary part is identically zero after removing R∞ (and L), as Z″ of a pure resistor or Z′ of a pure inductor, so the BHT has nothing to fit; the message names the part (since 2.1.6; 2.1.5 raised `BHTFitFailed`, section 9.1) |
+| `BHTFitFailed` | error | no BHT start reached a finite likelihood, or a posterior that neither the Cholesky nor the QR factorization can compute (a precision that is singular to working precision, as on noise-free data, is computed by QR, section 9.1) |
+| `BHTNoSignal` | error | `fit_bht`: the real or imaginary part is identically zero after removing R∞ (and L), as Z″ of a pure resistor or Z′ of a pure inductor, so the BHT has nothing to fit; the message names the part (section 9.1) |
 | `NoPositivePeakResidual` | error, warning | peak fit: an error if γ has no positive value, so that not even the first peak can start; a warning if no residual is positive after a later peak, and fewer peaks are returned (section 10) |
 | `PeakFitNotConverged` | warning | peak fit |
 | `InvalidPeakCount`, `InvalidPeakFitData` | error | peak count above `max_gaussian_peak_count`, or bad input |
@@ -2129,28 +2102,14 @@ All identifiers start with `DRTtools:`. Warnings never stop a run.
 
 ---
 
-## 15. Reproducing legacy and 2.0.10 results
+## 15. Published and pyDRTtools variants
 
 | To reproduce | Set |
 |---|---|
-| the legacy grid | the default, `tau_grid = 'reciprocal_frequency'` (GUI: τ = 1/f (legacy)) |
-| the 2.0.10 default grid | an explicit grid: `make_tau_grid(freq, 'characteristic_time')` continued by one decade on each side in whole steps of its mean log spacing |
-| a legacy λ with C4 / C6 Matérn | multiply it by 9 / 225 (the legacy penalties lacked the normalization of φ) |
-| a legacy λ with piecewise linear, 1st order | divide it by the ln-spacing h of the uniform legacy grid |
-| the legacy DRTtools BHT prior | `legacy_prior = true` |
-| the BHT of pyDRTtools up to 2.3 (`legacy_prior=True` of pyDRTtools) | `legacy_prior = true`, `inductance = true` and `published_noise_assignment = true` together |
-| the published BHT residual bands (legacy, 2.0.10) | `published_noise_assignment = true` |
-| a BHT of 2.0.10 to 2.1.1 with the default options (or a GUI BHT with "Fitting w/o Inductance") | `inductance = false` |
-| the 2.0.10 CV folds | `folds = 'blocked'`, and `fallback_on_boundary = false` for the 2.0.10 choice of `'minimum_mean'` |
-
-The legacy Bayesian bands (conditional on L and R∞, coefficient quantiles)
-and the legacy σ estimate are not reproduced: they were wrong.
-
-On an ill-conditioned spectrum the 2.0.10 solver could stop short of the
-minimum; 2.1.1 and later reach it (section 3.1). On `LIB_data` the coefficients
-therefore differ from 2.0.10 by up to 1e-3 relative, always with a lower
-objective, and the cross-validation scores by up to 1 %; the chosen λ is the
-same.
+| the published BHT prior on R∞ and L | `legacy_prior = true` |
+| the BHT of pyDRTtools with `legacy_prior=True` | `legacy_prior = true`, `inductance = true` and `published_noise_assignment = true` together |
+| the published BHT residual bands | `published_noise_assignment = true` |
+| contiguous CV folds | `folds = 'blocked'`, and `fallback_on_boundary = false` to keep a `'minimum_mean'` choice on the first ρ |
 
 ---
 
@@ -2220,7 +2179,7 @@ FWHM coefficient 0.5, τ = 1/f and λ = 1e-3 unless stated otherwise.
 | | Automatic: one-SE CV (`rule = 'one_standard_error'`): interleaved folds, threshold std/√K | `blocked-kf-1se`: contiguous frequency blocks with guard gaps, averaged over 10 layouts, at least 40 frequencies. Not the same rule: on `data_1.csv` at 1st order DRTtools gives λ = 1.1e-2 without L and 3.5e-5 with L, pyDRTtools 2.5e-3 and 1.6e-4 |
 | A choice at the lower end of the search | a min CV choice is replaced by the one-SE choice when that is larger (`fallback_on_boundary = 'auto'`) | a `GCV`, `mGCV`, `rGCV` or `kf` choice is replaced by the `blocked-kf-1se` choice when that is larger (`fallback_on_boundary = "auto"`) |
 | Penalty order under automatic selection | chosen together with λ among the 1st and 2nd orders the basis allows; both controls are locked | never changed by a selector |
-| Bayesian sampling | four chains (since 2.1.3), 20000 draws in all by default, half discarded, with split R̂; exact rejection sampling on sharp spectra (`sampler = 'auto'`), exact HMC with random travel time otherwise | four chains of 750 draws by default, half discarded, with R-hat |
+| Bayesian sampling | four chains, 20000 draws in all by default, half discarded, with split R̂; exact rejection sampling on sharp spectra (`sampler = 'auto'`), exact HMC with random travel time otherwise | four chains of 750 draws by default, half discarded, with R-hat |
 | Credible level | 99 % in the GUI; any `interval_probability` in the API (default 0.99) | 95 % or 99 % in the GUI; any level in the API (default 0.99) |
 | Hilbert transform (BHT) penalties | 1st and 2nd order (section 9.1) | 0th, 1st and 2nd order |
 | BHT prior on R∞ and L | flat by default, as in pyDRTtools (same scores: s_HD 0.5833 and 0.5867 in both on a ZARC spectrum with L, 41 points). `legacy_prior = true` alone gives 0.5842 and 0.5867; the `legacy_prior=True` of pyDRTtools is `legacy_prior`, `inductance` and `published_noise_assignment` all true (s_HD 0.7034 and 0.6203, L = 6.475e-6 H in both) | `legacy_prior=True` restores the BHT of pyDRTtools up to 2.3: the published prior, L fitted and the published noise assignment |
@@ -2230,7 +2189,7 @@ FWHM coefficient 0.5, τ = 1/f and λ = 1e-3 unless stated otherwise.
 | Weights | `weights`: none, `'relative'`, a scalar, or one standard deviation per frequency (section 7) | a known noise level `sigma_n`: a scalar, or a (real, imaginary) pair that weights the two parts |
 | Only in DRTtools | the DRT Type menu: γ(ln τ) or g against τ, f or 1/τ (section 11) | |
 | Only in DRTtools | the grid-support check (`grid_check`, `DRTtools:GridSupport`) with its peak table, and the R∞ trade-off warning (section 13.3) | |
-| Only in pyDRTtools | | markers of the measured window on the DRT plot; a field for a known noise level; the GUI field "τ grid extension / decades" (DRTtools has the same `tau_extension` as a field of a grid policy since 2.1.4, section 4.2, but no GUI field); an envelope suggestion for λ; the command line and batch runs |
+| Only in pyDRTtools | | markers of the measured window on the DRT plot; a field for a known noise level; the GUI field "τ grid extension / decades" (DRTtools has the same `tau_extension` as a field of a grid policy, section 4.2, but no GUI field); an envelope suggestion for λ; the command line and batch runs |
 
 ### 16.3 Reading a file header
 
@@ -2259,7 +2218,7 @@ FWHM coefficient 0.5, τ = 1/f and λ = 1e-3 unless stated otherwise.
   "rad/s" and "angular frequency" in comment lines, and converts rad/s to
   Hz; the units of the impedance columns (`Z' / Omega`) do not count for
   the frequency (section 2.2). The impedance units follow the same rules in
-  both since 2.1.3: a prefixed unit is converted to ohm (an area is kept),
+  both: a prefixed unit is converted to ohm (an area is kept),
   and different units or a unit that is not one of impedance are refused. pyDRTtools reads Hz only: a frequency column named omega
   or in rad/s is refused with a message.
 - **An explicit −Z″ against a plain "Z''" header.** DRTtools takes `Z''` as
@@ -2277,10 +2236,9 @@ FWHM coefficient 0.5, τ = 1/f and λ = 1e-3 unless stated otherwise.
 
       freq (Hz), Zreal (Ohm cm^2), Zimag (Ohm cm^2)
 
-  (or `(Ohm)`, `(mOhm)`, …). The verification report of 28 November 2026
-  read such files in both programs with every value and the unit intact
-  (DRTtools 2.1.3 and pyDRTtools 2.4.3, 16 readbacks), and DRTtools reads it
-  with `info.impedance_unit` Ω cm² (`tests/fixtures/verification_report/`).
+  (or `(Ohm)`, `(mOhm)`, …). pyDRTtools and DRTtools both read such
+  files with every value and the unit intact; DRTtools reads them
+  with `info.impedance_unit` Ω cm² (`tests/fixtures/area_unit/`).
   The native fitted exports of each program are not an exchange format:
   - DRTtools reads the native pyDRTtools fitted export (`freq, mu_Z_re,
     mu_Z_im, Z_re_res, Z_im_res` after key-value lines) by its column
@@ -2290,11 +2248,10 @@ FWHM coefficient 0.5, τ = 1/f and λ = 1e-3 unless stated otherwise.
     in Ω cm² reads with `info.impedance_unit` Ω, although the values are in
     Ω cm². The values are right; only the unit label is lost. DRTtools
     reads the one file it is given: a companion file is a second source of
-    truth that can describe another export (the report shows a pyDRTtools
-    overwrite that left the CSV and its JSON describing different fits).
+    truth that can describe another export (an overwrite in pyDRTtools can
+    leave the CSV and its JSON describing different fits).
     Write the exchange file from pyDRTtools instead.
-  - pyDRTtools 2.4.3 refuses the fitted exports of DRTtools (report, page
-    4).
+  - pyDRTtools refuses the fitted exports of DRTtools.
   - The DRT export of pyDRTtools (key-value lines, then `L,R,tau,gamma`) is
     not a spectrum; DRTtools refuses it with `DRTtools:NotASpectrum`
     (section 2.2), as it refuses its own `export_drt` files.
@@ -2319,7 +2276,7 @@ FWHM coefficient 0.5, τ = 1/f and λ = 1e-3 unless stated otherwise.
 - Automatic selection searches λ (and the penalty order) only, on a finite ρ
   grid; the basis and shape are your choice. The grid is checked once,
   at `fit_opts.lambda`, before the search (section 6.3).
-- The default grid is still τ = 1/f, which cannot place a process between
+- The default grid is τ = 1/f, which cannot place a process between
   1/(2πf_max) and 1/f_max. The grid-support check warns about it; it does
   not change the grid. It detects a process by the improvement of the fit,
   so a process too weak to improve it beyond the noise is not flagged
@@ -2330,5 +2287,5 @@ FWHM coefficient 0.5, τ = 1/f and λ = 1e-3 unless stated otherwise.
   at a new grid end, weak peaks beside strong ones, and R∞ on an extended
   grid remain undetermined (section 13.8).
 - No Warburg or series-capacitance terms (section 13.7).
-- The GUI is GUIDE-based; `DRTtools.fig` is the legacy binary layout, restyled
+- The GUI is GUIDE-based; `DRTtools.fig` is its binary layout, restyled
   at startup.

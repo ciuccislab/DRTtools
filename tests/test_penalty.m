@@ -9,7 +9,7 @@ function setupOnce(testCase)
     testCase.TestData.golden = fullfile(root, 'tests', 'golden');
 end
 
-%% RBF inner products against direct quadrature (ported from test_inner_products)
+%% RBF inner products against direct quadrature
 
 function testZerothOrderInnerProducts(testCase)
     verifySupportedCombinations(testCase, rbf_names(0), 0, 1e-12);
@@ -80,12 +80,12 @@ function testNonfiniteScaledCentreSeparationFailsClearly(testCase)
     end
 end
 
-%% Penalty family (ported from test_penalty_family)
+%% Penalty family
 
 function testLegacyLambdaMappingFactorsArePinned(testCase)
-    % C4/C6 Matern derivative inner products are 9 and 225 times smaller
-    % than the legacy formulas; the uniform-grid PWL stiffness is 1/h times
-    % the legacy squared-difference matrix.
+    % The C4/C6 Matern derivative inner products are 1/9 and 1/225 of the
+    % closed forms below; the uniform-grid PWL stiffness is 1/h times the
+    % squared-difference matrix.
     epsilon = 1.7;
     for a = [0.3, 1.9, 4.6]
         tau = [exp(-a/epsilon), 1];
@@ -133,7 +133,7 @@ function testSymmetryPsdNullspacesAndOrdering(testCase)
     end
 end
 
-%% PWL energies (ported from test_pwl_penalty; order 2 is new)
+%% PWL energies
 
 function testUniformFirstOrderEnergyIsAnalytic(testCase)
     u = linspace(-1, 2, 31).';
@@ -184,7 +184,7 @@ function testFirstOrderEnergyConverges(testCase)
     end
 end
 
-%% Grid refinement (ported from test_grid_refinement)
+%% Grid refinement
 
 function testPwlUniformAndIrregularRefinement(testCase)
     for irregular = [false, true]
@@ -263,12 +263,11 @@ function testPenaltySquareRootReconstructsAndDropsNullSpace(testCase)
     testCase.verifySize(penalty_sqrt(zeros(4)), [0 4]);
 end
 
-%% 2.0.10 goldens
+%% Goldens
 
 function testPenaltyMatchesReference(testCase)
-    % penalty.mat holds the 2.0.10 DRT blocks for every kernel and order
-    % 2.0.10 accepts on both quickstart grids, and a LIB subset. PWL order 2
-    % is new in 2.1.0 and has no golden.
+    % penalty.mat holds the DRT blocks of 45 kernel and order combinations
+    % on both quickstart grids and a LIB subset. PWL order 2 has no golden.
     data = load(fullfile(testCase.TestData.golden, 'datasets.mat'));
     penalty = load(fullfile(testCase.TestData.golden, 'penalty.mat')).penalty;
     testCase.verifyNumElements(penalty, 45);
@@ -312,7 +311,7 @@ function value = scaled_error(actual, reference)
 end
 
 function verifySupportedCombinations(testCase, names, order, tolerance)
-    % The 2.0.10 frequency triples (f_n, f_m, epsilon), with tau = 1/f.
+    % Fixed frequency triples (f_n, f_m, epsilon), with tau = 1/f.
     triples = [1, 1, 0.9; 2, 0.8, 0.7; 8, 1.3, 1.1; 0.25, 3.2, 1.6];
     for name = names
         for t = triples.'

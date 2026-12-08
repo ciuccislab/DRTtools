@@ -1,6 +1,6 @@
 # DRTtools
 
-**Version 2.1.6**
+**Version 2.2.1**
 
 DRTtools is an open-source MATLAB toolbox that computes the distribution of
 relaxation times (DRT) from electrochemical impedance spectroscopy (EIS) data.
@@ -90,30 +90,26 @@ the τ-grid row with the grid margins. The
 
 ## Documentation
 
-- [User manual (PDF)](docs/DRTtools_2.1.6_User_Manual.pdf): a LaTeX edition of the original
-  manual, updated for the 2.1.6 release. [LaTeX sources and build instructions](docs/latex/README.md).
+- [User manual (PDF)](docs/DRTtools_2.2.1_User_Manual.pdf): the user manual of
+  the 2.2.1 release. [LaTeX sources and build instructions](docs/latex/README.md).
 - [User guide](docs/USER_GUIDE.md): the GUI, every option, the τ grid, kernels,
   penalties, weighting, Bayesian bands, BHT, peaks, display types, the export
   format, and grid edges and low-frequency tails.
 - [DRTtools and pyDRTtools](docs/USER_GUIDE.md#16-drttools-and-pydrttools):
   what the two tools share and where they differ by design.
-- [Changelog](CHANGELOG.md): what changed from the legacy DRTtools and from
-  2.0.10.
 - [Sample data](import%20file%20samples/SAMPLE_DATA.md) and
   [third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Changes from the legacy DRTtools
+## The τ grid and its check
 
-2.1.6 keeps the legacy GUI, its option names and its τ = 1/f grid (τ =
-1/(2πf) and a custom range are offered too). That grid cannot place a process
+The default grid is τ = 1/f; τ = 1/(2πf) and a custom range are offered too.
+That grid cannot place a process
 between 1/(2πf_max) and 1/f_max, so every fit is checked by a refit on the
 same nodes extended past the data, which warns (`DRTtools:GridSupport`) when
 the fit changes and offers an extended grid; see the
-[user guide](docs/USER_GUIDE.md#133-the-checks). It fixes the legacy numerics: the
-Bayesian bands are marginal and are true
-quantiles of γ, the noise estimate, the PWL and C4/C6 penalties and the BHT
-are corrected, the GUI no longer writes to the imported file, and every
-computation is available as a function. See the [changelog](CHANGELOG.md).
+[user guide](docs/USER_GUIDE.md#133-the-checks). The Bayesian bands are
+marginal quantiles of γ, the GUI never writes to the imported file, and every
+computation is available as a function.
 
 ## How to cite
 

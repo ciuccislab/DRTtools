@@ -21,7 +21,7 @@ function setupOnce(testCase)
     testCase.TestData.legacy = fit_bht(freq, Z, setfield(legacy, 'inductance', true)); %#ok<SFLD> inline copy with one field changed
 end
 
-%% Golden: 2.0.10 BHT (restricted likelihood, published noise assignment)
+%% Golden: BHT (restricted likelihood, published noise assignment)
 
 function testGoldenScoresAndHyperparameters(testCase)
     data = load(fullfile(testCase.TestData.golden, 'datasets.mat'));
@@ -53,7 +53,7 @@ function testGoldenScoresAndHyperparameters(testCase)
     end
 end
 
-%% Likelihood and posterior (ported from test_bht_hyperparameters)
+%% Likelihood and posterior
 
 function testRestrictedLikelihoodMatchesDenseMarginal(testCase)
     % The NMLL at the selected theta equals -log N(N'b; 0, sigma_n^2 I +
@@ -173,9 +173,9 @@ end
 function testUnboundedSigmaLambdaIsPutAtTheSearchLimit(testCase)
     % One 5 ohm, 20 ms arc with one noise sample behind four series
     % resistances. The NMLL falls toward large sigma_lambda and is flat
-    % there; before, the starts stopped anywhere on the plateau (sigma_lambda
-    % 8.5e5 against 4.4e4) and the restricted likelihood, which removes R_inf,
-    % picked another one for each R_inf.
+    % there, so the starts alone would stop anywhere on the plateau (e.g.
+    % sigma_lambda 8.5e5 or 4.4e4), a different point for each R_inf; the fit
+    % puts sigma_lambda at the search limit for every R_inf.
     f = logspace(4, -1, 51).';
     noise = RandStream('twister', 'Seed', 42);
     e = 0.01*complex(randn(noise, 51, 1), randn(noise, 51, 1));
@@ -209,7 +209,7 @@ end
 
 function testBoundedSigmaLambdaIsKept(testCase)
     % zarc_data.txt bounds sigma_lambda: the best start stays (values
-    % without L, the default before 2.1.3).
+    % without L).
     [f, Z] = read_eis_file(fullfile(testCase.TestData.root, ...
         'import file samples', 'text files', 'zarc_data.txt'));
     b = fit_bht(f, Z, struct('num_mc_samples', 2000, 'inductance', false));
@@ -220,8 +220,9 @@ function testBoundedSigmaLambdaIsKept(testCase)
 end
 
 function testSigmaLambdaAtLimitRaisesNoBoundaryWarning(testCase)
-    % LIB_data.txt ended at the upper bound of sigma_lambda with
-    % DRTtools:BHTHyperparameterBoundary; the limit is now a result.
+    % On LIB_data.txt sigma_lambda reaches the upper limit of the search: the
+    % limit is a result (sigma_lambda_at_limit), not a
+    % DRTtools:BHTHyperparameterBoundary warning.
     [f, Z] = read_eis_file(fullfile(testCase.TestData.root, ...
         'import file samples', 'text files', 'LIB_data.txt'));
     b = testCase.verifyWarningFree(@() fit_bht(f, Z, struct('num_mc_samples', 2000)));
@@ -229,9 +230,9 @@ function testSigmaLambdaAtLimitRaisesNoBoundaryWarning(testCase)
 end
 
 function testLegacyInductanceSearchScaleIgnoresFrequencyAxis(testCase)
-    % With legacy_prior the design is [B, G]; the column 2*pi*f of L set the
-    % search scale, which then lay decades too low on a fast axis: s_HD_im
-    % 0.5995, 0.5960 and 0.0000 for the same Z on the axes x1e-3, x1, x1e3.
+    % With legacy_prior the design is [B, G]; the search scale uses the DRT
+    % block only, so the column 2*pi*f of L does not tie it to the frequency
+    % axis: the same Z on the axes x1e-3, x1, x1e3 gives the same scores.
     [f, Z] = scale_test_spectrum();
     o = struct('legacy_prior', true, 'inductance', true);
     c = [1e-3 1 1e3];
@@ -249,8 +250,8 @@ function testLegacyInductanceSearchScaleIgnoresFrequencyAxis(testCase)
 end
 
 function testLegacyInductanceFitsZarcDataFile(testCase)
-    % zarc_data.txt reaches 1 MHz: legacy_prior with inductance explained
-    % nothing (s_mu 0.0000).
+    % zarc_data.txt reaches 1 MHz: legacy_prior with inductance fits it
+    % (s_mu above 0.9).
     [f, Z] = read_eis_file(fullfile(testCase.TestData.root, ...
         'import file samples', 'text files', 'zarc_data.txt'));
     b = fit_bht(f, Z, struct('legacy_prior', true, 'inductance', true, 'num_mc_samples', 2000));
@@ -263,7 +264,7 @@ function testRestrictedLikelihoodSearchScaleUnchanged(testCase)
     testCase.verifyEqual(b.out_dict_imag.theta, [0.05735; 10.69; 7.452], 'RelTol', 1e-3);
 end
 
-%% Inductance (default since 2.1.3)
+%% Inductance (fitted by default)
 
 function testInductanceIsFittedByDefault(testCase)
     f = testCase.TestData.freq;
@@ -274,7 +275,7 @@ function testInductanceIsFittedByDefault(testCase)
 end
 
 function testInductiveTailWithoutLWarnsAndBiasesScores(testCase)
-    % A spectrum with an inductive tail (reviewer report on 2.1.1): without L
+    % A spectrum with an inductive tail: without L
     % the imaginary fit puts negative gamma at the shortest tau and the
     % Hilbert prediction of Z' misses the data (1-sigma score 0.08 against
     % 0.85 with L).
@@ -309,7 +310,7 @@ function [f, Z, Z_no_L] = inductive_spectrum()
     Z_no_L = arcs + 0.003*abs(arcs).*e;
 end
 
-%% Model layout and behaviour (ported from test_bht)
+%% Model layout and behaviour
 
 function testInductanceOffRemovesNuisanceColumn(testCase)
     off = testCase.TestData.off;
@@ -329,8 +330,8 @@ function testInductanceOffRemovesNuisanceColumn(testCase)
 end
 
 function testNoiseFreeZarcCompletesWithFiniteScores(testCase)
-    % 2.0.10 refused noise-free spectra (BHTNoiseNotIdentifiable). Without
-    % its acceptance gates, the fit completes and sigma_n is just small.
+    % A noise-free spectrum is accepted: the fit completes and sigma_n is
+    % just small.
     freq = logspace(5, -1, 49).';
     Z = 5 + 1./(1 + (1i*2*pi*freq*1e-3).^0.9);
     b = fit_bht(freq, Z, struct('num_mc_samples', 500));
@@ -381,8 +382,8 @@ end
 function testNoiseFreeSpectrumWithSingularPrecisionCompletes(testCase)
     % C20 of the Boundary-20 study is noise-free: the real part fits to
     % sigma_n of about 2e-8, the posterior precision has a condition near
-    % 1e18, and 2.1.4 stopped with "posterior precision is singular". The
-    % posterior now comes from a QR factorization of the stacked system:
+    % 1e18, so no Cholesky factorization of it succeeds. The posterior
+    % comes from a QR factorization of the stacked system:
     % the BHT completes with finite scores and bands, with each prior, and
     % the real fit follows the noise-free data.
     state = warning;
@@ -407,10 +408,10 @@ function testNoiseFreeSpectrumWithSingularPrecisionCompletes(testCase)
 end
 
 function testMissingOptimizationToolboxIsNamed(testCase)
-    % The verification report: on an installation where the license test
-    % passed but fminunc was missing, fit_bht stopped with
-    % MATLAB:UndefinedFunction. It now raises DRTtools:MissingToolbox and
-    % names the missing functions. The probe of check_optimization_toolbox
+    % On an installation where the toolbox is licensed but fminunc is
+    % missing, fit_bht raises DRTtools:MissingToolbox, not
+    % MATLAB:UndefinedFunction, and names the missing functions. The probe
+    % of check_optimization_toolbox
     % stands in for the installation; the MATLAB path is not changed.
     f = testCase.TestData.freq;
     Z = testCase.TestData.Z;
@@ -426,7 +427,7 @@ function testMissingOptimizationToolboxIsNamed(testCase)
     testCase.verifySubstring(err.message, ['fit_bht needs the Optimization Toolbox ' ...
         '(optimoptions, fminunc). The toolbox is licensed, but it is not installed: ' ...
         'the function fminunc is not found on the MATLAB path.']);
-    % the standard fit needs no toolbox function and still runs
+    % the standard fit needs no toolbox function and runs
     fit = fit_drt(f, Z, struct('grid_check', false));
     testCase.verifyTrue(all(isfinite(fit.Z_fit)));
     check_optimization_toolbox('probe', []);
@@ -435,9 +436,9 @@ end
 
 function testEveryOptionIsCheckedBeforeFitting(testCase)
     % Each refused value raises DRTtools:InvalidBHTOptions before the first
-    % optimizer start, and the message names the option. Before, 2 and 0.5
-    % were taken as true, NaN and text failed in logical(), and Inf, a
-    % negative seed and an unknown generator failed after both fits.
+    % optimizer start, and the message names the option: 2 and 0.5 are not
+    % taken as true, NaN and text do not reach logical(), and Inf, a
+    % negative seed and an unknown generator fail before both fits.
     f = testCase.TestData.freq;
     Z = testCase.TestData.Z;
     refused = {'inductance', 2; 'inductance', 0.5; 'inductance', NaN; 'inductance', 'yes'; ...
@@ -483,9 +484,10 @@ function testFlagsOneAndZeroAreTrueAndFalse(testCase)
 end
 
 function testIntegerClassCountsReturnAndMatchDouble(testCase)
-    % max_attempts = int32(2) looped forever in the Halton starts: floor of
-    % an integer class rounds 1/2 to 1. Run it on a thread worker that is
-    % cancelled after 60 s, so the old code fails instead of hanging.
+    % max_attempts = int32(2) returns and matches the double value (floor of
+    % an integer class would round 1/2 to 1 in the Halton starts and never
+    % end). Run it on a thread worker that is cancelled after 60 s, so a
+    % loop that does not end fails the test instead of hanging.
     f = testCase.TestData.freq;
     Z = testCase.TestData.Z;
     o = struct('num_mc_samples', 300, 'seed', 5);
@@ -505,7 +507,7 @@ function testIntegerClassCountsReturnAndMatchDouble(testCase)
     testCase.verifyClass(got.max_attempts, 'double');
 end
 
-%% EIS_score (ported from test_eis_score, test_jsd, test_res_score)
+%% EIS_score
 
 function testSignatureAndScores(testCase)
     % Hand-built fits with unequal noises, sigma_n,re = 0.5 and sigma_n,im =
@@ -723,7 +725,7 @@ function testNumericOptionsOfAnotherClassGiveTheDoubleBht(testCase)
         'DRTtools:InvalidBHTOptions');
 end
 
-%% Grid-edge check and extension (2.1.3)
+%% Grid-edge check and extension
 
 function testBhtEdgeCheckAndExtension(testCase)
     % On the legacy grid the fast arc is pinned: the Hilbert prediction of Z'
@@ -758,16 +760,16 @@ function [f, Z] = fast_arc_spectrum()
     Z = Z + 0.002*abs(Z).*complex(randn(noise, size(Z)), randn(noise, size(Z)));
 end
 
-%% Grid-support check (2.1.4)
+%% Grid-support check
 
 function testBhtGridCheckOnBoundaryCases(testCase)
-    % Measured in 2.1.4 (tools/measure_bht_grid.m): on tau = 1/f the BHT DRTs
-    % of C10 and C12 (0.1 ohm at 2.5 us beside 10 ohm) have no peak at the
-    % grid end, so 2.1.3 raised nothing, while the Hilbert prediction of Z'
-    % misses the exact data (s_res_re 0.06 and 0.04 at default options; 1.00
-    % on the extended grid). The grid check flags them on the fast side, as
-    % it does C06, C09 and C17, whose peaks are pinned, and not the controls
-    % C01, C03 and C18.
+    % Measured with tools/measure_bht_grid.m: on tau = 1/f the BHT DRTs of
+    % C10 and C12 (0.1 ohm at 2.5 us beside 10 ohm) have no peak at the grid
+    % end, so the edge-peak rule raises nothing, while the Hilbert
+    % prediction of Z' misses the exact data (s_res_re 0.06 and 0.04 at
+    % default options; 1.00 on the extended grid). The grid check flags them
+    % on the fast side, as it does C06, C09 and C17, whose peaks are pinned,
+    % and not the controls C01, C03 and C18.
     testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture(strcat( ...
         'DRTtools:', {'BHTHyperparameterBoundary', 'BHTNotConverged', 'GridEdgePeak', ...
         'GridSupport'})));
@@ -798,7 +800,7 @@ end
 function testBhtGridCheckWarnsAndExtends(testCase)
     % C10: no BHT peak at the grid end, so no GridEdgePeak, but GridSupport;
     % extend_on_edge_peak refits on the suggested grid, where the Hilbert
-    % prediction of Z' meets the data and the check is no longer flagged.
+    % prediction of Z' meets the data and the check is not flagged.
     testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture(strcat( ...
         'DRTtools:', {'BHTHyperparameterBoundary', 'BHTNotConverged'})));
     state = warning('error', 'DRTtools:GridEdgePeak');
@@ -832,8 +834,8 @@ end
 
 function testBhtGridCheckIsTheProxyCheckAndChangesNothing(testCase)
     % The check is CHECK_TAU_GRID of the FIT_DRT proxy (lambda 1e-3, no L,
-    % same nodes and basis). With grid_check false the result is that of
-    % 2.1.3; with it, only diagnostics.grid_check and suggested_grid differ.
+    % same nodes and basis). With grid_check true or false, only
+    % diagnostics.grid_check and suggested_grid differ.
     testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture(strcat( ...
         'DRTtools:', {'BHTHyperparameterBoundary', 'BHTNotConverged', 'GridSupport', ...
         'GridEdgePeak', 'RinfTradeOff'})));
@@ -850,7 +852,7 @@ function testBhtGridCheckIsTheProxyCheckAndChangesNothing(testCase)
     testCase.verifyEqual(rmfield(on.diagnostics, {'grid_check', 'suggested_grid'}), ...
         rmfield(off.diagnostics, {'grid_check', 'suggested_grid'}));
     testCase.verifyEmpty(off.diagnostics.grid_check);
-    testCase.verifyEmpty(off.diagnostics.suggested_grid);   % 2.1.3: nothing pinned
+    testCase.verifyEmpty(off.diagnostics.suggested_grid);   % nothing pinned
     o.grid_check = 0;
     testCase.verifyEmpty(fit_bht(f, Z, o).diagnostics.grid_check);
     proxy = struct('lambda', 1e-3, 'inductance', false, 'rbf_type', on.rbf_type, ...
@@ -862,7 +864,7 @@ function testBhtGridCheckIsTheProxyCheckAndChangesNothing(testCase)
 end
 
 function testShippedSamplesRaiseNoNewBhtWarning(testCase)
-    % Regression: at default options no shipped sample gets a grid-edge or
+    % At default options no shipped sample gets a grid-edge or
     % grid-support warning from the BHT.
     files = dir(fullfile(testCase.TestData.root, 'import file samples', 'csv files', '*.csv'));
     testCase.assertNumElements(files, 7);
@@ -884,8 +886,8 @@ function testShippedSamplesRaiseNoNewBhtWarning(testCase)
 end
 
 function testPartWithoutSignalRaisesNoSignal(testCase)
-    % 2.1.5: Z'' of a pure resistor is identically zero, log(norm(y)) is
-    % -Inf, and every start failed with DRTtools:BHTFitFailed.
+    % Z'' of a pure resistor is identically zero (log(norm(y)) would be
+    % -Inf for every start): DRTtools:BHTNoSignal names the part.
     f = logspace(-2, 6, 61).';
     for inductance = [true, false]
         err = caught(@() fit_bht(f, complex(10 + 0*f, 0*f), ...
@@ -906,9 +908,9 @@ function testPartWithoutSignalRaisesNoSignal(testCase)
     testCase.verifyEmpty(strfind(err.message, 'resistor'));
 end
 
-function testPureResistorAndInductorStillRuns(testCase)
-    % Round-off leaves the projected data nonzero: these ran on 2.1.5 and
-    % must not be caught by the guard.
+function testPureResistorAndInductorRuns(testCase)
+    % Round-off leaves the projected data nonzero: these fits run and are
+    % not caught by the guard.
     testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture(strcat( ...
         'DRTtools:', {'BHTHyperparameterBoundary', 'BHTNotConverged', ...
         'BHTInductiveDataWithoutL', 'GridEdgePeak', 'GridSupport'})));

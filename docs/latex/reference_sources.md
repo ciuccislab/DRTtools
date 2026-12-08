@@ -41,7 +41,7 @@ Checked 2026-11-15. The scope includes papers focused on DRT methods, theory, so
 
 - 32 entries. Metadata sources are publishers or author-institution records. Publisher pages blocked by robots/403 were cross-checked against the author institution or a coauthor's official publication list.
 - Article titles and journal issue years are used, not the year embedded in the DOI. Thus GP-DRT is 2020; the foundation review is 2026.
-- C. Chen in the 2014/2015 DRT papers is Chi Chen (verified in HKUST and Bayreuth records). No change to software contributor metadata is proposed.
+- C. Chen in the 2014/2015 DRT papers is Chi Chen (verified in HKUST and Bayreuth records).
 - The 2026 distribution-theory record is confirmed by coauthor Maw-Kuen Wu's Academia Sinica publication list, with authors, journal volume/issue and article number; DOI also appears in Crossref-derived indexing. IOP blocks this browsing tool.
 - Excluded a false secondary forward-link attribution of the Bayesian-mixtures paper to DOI 10.1002/anie.202511612; that DOI belongs to an unrelated electrolyte paper. The verified mixtures publication is JPCC DOI 10.1021/acs.jpcc.5c04766.
 - Excluded the 2026 CA-DRT Perspective (10.1021/jacsau.6c00849), whose authors are Kaicong Yang and Lin Zhuang, not this group.
@@ -57,4 +57,4 @@ Related distributions/theory: `quattrocchi2019,py2024dct,py2026distribution,py20
 Reviews/perspective: `ciucci2019,plank2024review,maradesa2024review,wang2025highlight,wang2026foundations`.
 DRT applications: `chen2023charging,huang2025water`.
 
-The master file does not imply that all the cited algorithms are implemented in DRTtools 2.1.6.
+The master file does not imply that all the cited algorithms are implemented in DRTtools 2.2.1.

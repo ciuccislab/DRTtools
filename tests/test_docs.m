@@ -25,7 +25,6 @@ function testVersionsAgree(testCase)
         'CITATION.cff', '(?m)^version:\s*(\S+)\s*$'
         'Contents.m', '(?m)^% Version (\S+)'
         'README.md', '\*\*Version (\S+)\*\*'
-        'CHANGELOG.md', '(?m)^## \[(\S+)\]'
         fullfile('docs', 'USER_GUIDE.md'), '^# DRTtools (\S+) user guide'};
     for k = 1:size(found, 1)
         token = regexp(fileread(fullfile(root, found{k, 1})), found{k, 2}, 'tokens', 'once');
@@ -55,7 +54,7 @@ end
 
 function testDocumentLinksResolve(testCase)
     root = testCase.TestData.root;
-    for doc = {'README.md', 'CHANGELOG.md', fullfile('docs', 'USER_GUIDE.md')}
+    for doc = {'README.md', fullfile('docs', 'USER_GUIDE.md')}
         file = fullfile(root, doc{1});
         links = regexp(fileread(file), '\]\(([^)\s]+)\)', 'tokens');
         for link = [links{:}]
@@ -254,10 +253,10 @@ end
 
 function testSetupChecksTheToolboxFunctions(testCase)
     % setup_drttools tests that optimoptions, fminunc and fmincon exist, not
-    % only the license (verification report of 28 November 2026), and its
-    % message tells the three cases apart. It adds the path first, so the
-    % functions that need no toolbox still work after the error. The probe
-    % of check_optimization_toolbox stands in for the installation.
+    % only the license, and its message tells the three cases apart. It adds
+    % the path first, so the functions that need no toolbox still work after
+    % the error. The probe of check_optimization_toolbox stands in for the
+    % installation.
     testCase.addTeardown(@path, path);
     previous = check_optimization_toolbox('probe');
     testCase.addTeardown(@() check_optimization_toolbox('probe', previous));
@@ -306,9 +305,8 @@ function testNoTrackedFileIsExecutable(testCase)
     % A file tracked with mode 100755 shows as modified for ever in a
     % Windows checkout with core.filemode = true. Outside a git checkout
     % (the unpacked release archive) no file is tracked, so there is
-    % nothing to check and the test passes: run_all_tests counts an
-    % incomplete test as a failure, which made the suite fail on every
-    % unpacked release before 2.1.5.
+    % nothing to check and the test passes (run_all_tests counts an
+    % incomplete test as a failure).
     root = testCase.TestData.root;
     [status, ~] = system(sprintf('git -C "%s" rev-parse --is-inside-work-tree', root));
     if status ~= 0

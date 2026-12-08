@@ -20,7 +20,7 @@ function [scores, bands] = EIS_score(freq, Z, out_re, out_im, N_MC)
 %   that of Z'' is 2*pi*f*L plus the transform of the real fit. The band of
 %   each residual adds the variance of these terms to the noise variance of
 %   the same data part, sigma_n of OUT_RE for Z' and of OUT_IM for Z''. The
-%   published BHT (and 2.0.10) swaps the two noises; set the field
+%   published BHT swaps the two noises; set the field
 %   published_noise_assignment = true in OUT_RE to reproduce it.
 %
 %   [SCORES, BANDS] = EIS_SCORE(...) also returns mu_R_inf, cov_R_inf,

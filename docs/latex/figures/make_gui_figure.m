@@ -4,7 +4,7 @@
 %   figures/faithful/gui.png and ../images/drttools_gui.png. The annotations
 %   of gui-guide.tex, gui-overview.tex and gui-settings.tex are placed in
 %   fractions of that image, so the window must open at its start-up size;
-%   the script checks that the image has the size of the previous one.
+%   the script checks that the new image has the size of the existing one.
 %   Run it from any folder in a MATLAB session with a display.
 
 here = fileparts(mfilename('fullpath'));

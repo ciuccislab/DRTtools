@@ -36,16 +36,16 @@ function reference = hand_reference(A_w, nuisance, M)
     reference = norm(projected, 'fro')^2/trace(M);
 end
 
-%% Golden: 2.0.10 blocked selection
+%% Golden: blocked selection
 
 function testGoldenBlockedSelection(testCase)
     root = fileparts(fileparts(mfilename('fullpath')));
     data = load(fullfile(root, 'tests', 'golden', 'datasets.mat'));
-    % The 2.0.10 solves did not converge on the ill-conditioned LIB set; the
-    % exact LSQNONNEG minimum (a lower objective on every LIB fit, see
-    % test_fit_drt/testGoldenFits) moves its fold scores and standard errors
-    % by up to 1 % (measured 0.82 % and 0.99 %), so LIB compares them to
-    % 2e-2. The chosen rho and lambda are unchanged.
+    % The golden solves are not converged on the ill-conditioned LIB set;
+    % the exact LSQNONNEG minimum (a lower objective on every LIB fit, see
+    % test_fit_drt/testGoldenFits) differs in its fold scores and standard
+    % errors by up to 1 % (measured 0.82 % and 0.99 %), so LIB compares them
+    % to 2e-2. The chosen rho and lambda are the golden ones.
     for name = {'zarc_noisy', 'lib'}
         ds = data.(name{1});
         score_tol = 1e-6;
@@ -80,7 +80,7 @@ function testFoldSchemesPartitionFrequencies(testCase)
         testCase.verifyEqual(inter.folds, 'interleaved');
         testCase.verifyEqual(inter.fold_index, mod((0:N-1).', K) + 1);
         % Blocked: contiguous in descending frequency, sizes differ by at
-        % most one, the larger blocks first (2.0.10).
+        % most one, the larger blocks first.
         testCase.verifyTrue(all(diff(block.fold_index) >= 0));
         sizes = accumarray(block.fold_index, 1).';
         testCase.verifyEqual(sizes, floor(N/K) + ((1:K) <= mod(N, K)));
@@ -126,14 +126,12 @@ function testFoldScoresMatchDirectCalculation(testCase)
     end
 end
 
-%% Reference weight (ported from testLambdaReferenceMatchesProjectedHandSystemAndDuplicates)
+%% Reference weight
 
 function testLambdaReferenceScalesWithUnitsAndWeights(testCase)
-    % 2.1.1 rejects duplicate frequencies, so the duplicated-rows check
-    % becomes the equivalent scaling: data in other units leave rho and the
-    % selection unchanged, and a constant std gives the unweighted rows
-    % (the weights are scaled to unit mean square), so lambda_ref and the
-    % scores do not change. They followed 1/std^2 (1e4) before.
+    % Data in other units leave rho and the selection unchanged, and a
+    % constant std gives the unweighted rows (the weights are scaled to unit
+    % mean square), so lambda_ref and the scores do not change.
     [freq, Z, tau] = zarc_fixture();
     rho = logspace(-4, 0, 5);
     opts = struct('rho_grid', rho, 'fold_count', 3);
@@ -167,8 +165,9 @@ function verifySameSelection(testCase, small, base, s)
 end
 
 function testSmallUnitsChooseTheSameRho(testCase)
-    % Scores below 1e-14 ohm^2 once fell under an absolute tie tolerance of
-    % 1.4e-14, and a larger rho won (100 at 1e-9*Z, 0.1 at 1e-6*Z, 0.003162 at Z).
+    % Scores below 1e-14 ohm^2 choose the same rho as at Z: ties are not
+    % decided by an absolute tolerance (one of 1.4e-14 would choose 100 at
+    % 1e-9*Z, 0.1 at 1e-6*Z, 0.003162 at Z).
     [freq, Z] = two_arc_spectrum();
     for rule = {'minimum_mean', 'one_standard_error'}
         for orders = {[1 2], []}
@@ -187,8 +186,9 @@ end
 
 function testOhmAgainstMilliohm(testCase)
     % A large-format cell: max |Z| = 0.5 milliohm, given in ohm and in
-    % milliohm. With the default order, ohm once gave rho = 0.001 and
-    % milliohm 0.000316.
+    % milliohm: both give the same selection (an absolute tie tolerance would
+    % give rho = 0.001 in ohm and 0.000316 in milliohm with the default
+    % order).
     [freq, Z] = two_arc_spectrum();
     ohm = 5e-4/max(abs(Z))*Z;
     for rule = {'minimum_mean', 'one_standard_error'}
@@ -204,7 +204,7 @@ function testOhmAgainstMilliohm(testCase)
     end
 end
 
-%% Repeatability and order (ported from testInputOrderInvarianceAndExactRepeatability)
+%% Repeatability and order
 
 function testInputOrderInvarianceAndExactRepeatability(testCase)
     [freq, Z, tau] = zarc_fixture();
@@ -239,8 +239,8 @@ function testSmoothSyntheticWinnerBeatsRegularizationBoundaries(testCase)
     Z = complex(A_re*x, A_im*x) + 0.12*complex(randn(noise, 18, 1), randn(noise, 18, 1));
     fo = struct('tau_grid', tau, 'rbf_type', 'Piecewise linear');
     % The base fit at lambda = 1e-3 has a noise peak pinned to the fast end
-    % of this short grid. 2.1.3 hid it; since 2.1.4 select_lambda_cv reports
-    % it (DRTtools:SelectionGridSupport). This test is about the scores.
+    % of this short grid; select_lambda_cv reports it
+    % (DRTtools:SelectionGridSupport). This test is about the scores.
     testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
         'DRTtools:SelectionGridSupport'));
     sel = testCase.verifyWarningFree(@() select_lambda_cv(freq, Z, fo, ...
@@ -377,8 +377,8 @@ function testLowerEndFallbackOnBundledSample(testCase)
 end
 
 function testFallbackOffKeepsLowerEndChoice(testCase)
-    % fallback_on_boundary = false returns the choice of 2.1.1 before the
-    % fallback: the lowest mean score, here the first rho, lambda 1.779e-6.
+    % fallback_on_boundary = false returns the choice without the fallback:
+    % the lowest mean score, here the first rho, lambda 1.779e-6.
     [freq, Z, fo] = sample_spectrum('zarc_data.csv');
     sel = select_lambda_cv(freq, Z, fo, struct('penalty_orders', [1, 2], ...
         'fallback_on_boundary', false));
@@ -402,8 +402,8 @@ function testFallbackLeavesOtherChoicesUnchanged(testCase)
     interior = testCase.verifyWarningFree(@() select_lambda_cv(qf, qZ, qo, ...
         struct('penalty_orders', [1, 2])));
     testCase.verifyGreaterThan(interior.rho, interior.rho_grid(1));
-    % Since 2.1.4 sel records the resolved option itself
-    % (fallback_on_boundary); everything else is identical.
+    % sel records the resolved option itself (fallback_on_boundary);
+    % everything else is identical.
     off = select_lambda_cv(qf, qZ, qo, struct('penalty_orders', [1, 2], ...
         'fallback_on_boundary', false));
     testCase.verifyEqual([interior.fallback_on_boundary, off.fallback_on_boundary], [true, false]);
@@ -424,7 +424,7 @@ function testFallbackLeavesOtherChoicesUnchanged(testCase)
     end
 end
 
-%% Failures (ported from testFailureIsRetainedWithoutCorruptingOtherScores)
+%% Failures
 
 function testFailureScoresInfWithoutCorruptingOtherScores(testCase)
     % rho = realmax overflows lambda (lambda_ref >> 1 for small std), so its
@@ -508,7 +508,7 @@ function testInvalidOptions(testCase)
         struct('fold_count', 3)), 'DRTtools:InvalidSelectionOptions');
 end
 
-%% Grid and lambda as separate decisions (2.1.4)
+%% Grid and lambda as separate decisions
 
 function sel = select_case(id, fit_opts)
 % cv_min as the GUI calls it, on a Boundary-20 case.
@@ -537,9 +537,9 @@ function testSelectionFieldsStateRequestAndChoice(testCase)
 end
 
 function testExtensionSelectsLambdaOnTheSuggestedGrid(testCase)
-    % C07: a 1 ohm process in the fast gap. lambda selected on tau = 1/f and
-    % reused on the extended grid gave R_inf = 0.52 ohm (truth 2) in 2.1.3;
-    % selected on the extended grid it is within 15 % of 2 ohm.
+    % C07: a 1 ohm process in the fast gap. lambda selected on tau = 1/f is
+    % too large for the extended grid; with lambda selected on the extended
+    % grid R_inf is within 15 % of its true 2 ohm.
     testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture({ ...
         'DRTtools:GridSupport', 'DRTtools:RinfTradeOff', 'DRTtools:SelectionGridSupport'}));
     [freq, Z] = boundary20_case('C07');
@@ -566,7 +566,7 @@ function testExtensionSelectsLambdaOnTheSuggestedGrid(testCase)
     testCase.verifyFalse(fit.grid_extended);
     testCase.verifyEqual(fit.lambda, sel.lambda);
     testCase.verifyEqual(fit.R_inf, 2, 'RelTol', 0.15);
-    % the old route, asked for explicitly: lambda from tau = 1/f, reused
+    % asked for explicitly: lambda from tau = 1/f, reused
     plain = select_case('C07', struct());
     testCase.verifyGreaterThan(plain.rho, sel.rho);
     options = plain.fit_options;
@@ -667,8 +667,8 @@ end
 
 function testSilencedBaseFitWarningsLeaveLastwarn(testCase)
     % The base fit at lambda = 0 on 81 nodes raises FitNotIdentifiable and
-    % NoiseScaleUndefined, silenced; 2.1.5 left them in lastwarn, where the
-    % GUI showed them as a warning of the run.
+    % NoiseScaleUndefined, silenced; lastwarn keeps its previous value, so
+    % the GUI does not show them as a warning of the run.
     [freq, Z] = zarc_fixture();
     fit_opts = struct('tau_grid', logspace(-6, 2, 81).', 'lambda', 0, 'grid_check', false);
     lastwarn('before', 'Test:Before');

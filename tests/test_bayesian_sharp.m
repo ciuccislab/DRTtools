@@ -1,11 +1,10 @@
 classdef test_bayesian_sharp < matlab.unittest.TestCase
 %TEST_BAYESIAN_SHARP Sampling a sharp, noise-free single-RC spectrum (slow).
-%   Reviewer dataset A (5 ohm + 20 ohm RC, tau = 0.1 s, noise-free), Gaussian
-%   basis, FWHM coefficient 0.5, 1st order, tau = 1/f. In 2.1.1 one chain from
-%   the MAP with the fixed travel time pi/2 never moved at lambda = 0.1, 1e-2
-%   and 1e-3 (all of the first 100 trajectories reached 10000 reflections).
-%   The default sampler must mix at lambda = 1e-3. With HMC explicitly
-%   selected, most trajectories reach the cap and the chain must stop.
+%   Dataset A (tests/fixtures/A_RC_Ohm_Ohm.csv: 5 ohm + 20 ohm RC,
+%   tau = 0.1 s, noise-free), Gaussian basis, FWHM coefficient 0.5, 1st
+%   order, tau = 1/f. The default sampler must mix at lambda = 0.1 and
+%   1e-3. With HMC explicitly selected, most trajectories reach the cap and
+%   the chain must stop.
 %   Run with run_all_tests(true).
 
     methods (TestClassSetup)
@@ -17,7 +16,7 @@ classdef test_bayesian_sharp < matlab.unittest.TestCase
     end
 
     methods (Test, TestTags = {'slow'})
-        function testModerateLambdaNowMixes(testCase)
+        function testModerateLambdaMixes(testCase)
             fit = testCase.datasetFit(0.1);
             post = sample_drt_posterior(fit, struct('total_draws', 4000));
             testCase.verifyEqual(post.chains, 4);

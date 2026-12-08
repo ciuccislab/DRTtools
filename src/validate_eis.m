@@ -72,6 +72,6 @@ end
 function n = MAX_LISTED_ROWS
 % Rows named in a DuplicateFrequency message: up to this many are listed in
 % full; beyond it the first n - 1, the last and the count (a DRT table read
-% as a spectrum gave a list of 415 rows).
+% as a spectrum can share one frequency over 415 rows).
     n = 10;
 end

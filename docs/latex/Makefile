@@ -1,7 +1,7 @@
 # Build with a full TeX Live / MacTeX installation.
 LATEXMK ?= latexmk
 PDF = build/DRTtools_manual.pdf
-OUTPUT = ../DRTtools_2.1.6_User_Manual.pdf
+OUTPUT = ../DRTtools_2.2.1_User_Manual.pdf
 
 .PHONY: all clean
 all:

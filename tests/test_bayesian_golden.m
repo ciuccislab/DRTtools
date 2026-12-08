@@ -1,20 +1,20 @@
 classdef test_bayesian_golden < matlab.unittest.TestCase
-%TEST_BAYESIAN_GOLDEN Bayesian run on the 2.0.10 golden base fits (slow).
-%   2.1.1 refits the golden base fit (Gaussian, Combined data, lambda =
-%   1e-3, the stored 2.0.10 extended grid) and samples it with the 2.0.10
-%   settings: 20000 draws, half burn-in, seed 0. 2.0.10 sampled L, R_inf and
-%   gamma jointly with a residual-based noise; 2.1.1 holds L and R_inf at the
-%   MAP and uses the low-bias noise, so the golden bands are no longer the
-%   reference (measured: band widths within 16 % (zarc_noisy) and 5 % (lib),
-%   means within 6 % and 3 %, relative 2-norms where gamma > 5 % of its
-%   maximum). What is still shared is checked: the MAP equals the golden
-%   one (on LIB, where 2.0.10 did not converge, it has a lower objective and
-%   agrees to 2e-3), R_inf is constant over the draws, and every MAP maximum above 50 %
-%   of the largest lies inside the 99 % band. Smaller sharp maxima need not:
-%   on LIB the MAP of the minor arc at tau = 1.8 ms is 0.0064 ohm against a
-%   99.5 % quantile of 0.0059 ohm (stable at 40000 draws; the posterior of
-%   that arc is wide and skewed, mean 0.0024 ohm). 2.0.10, with R_inf
-%   sampled, had 0.0067 ohm there.
+%TEST_BAYESIAN_GOLDEN Bayesian run on the golden base fits (slow).
+%   The golden base fit (Gaussian, Combined data, lambda = 1e-3, the stored
+%   extended grid) is refitted and sampled with the golden settings: 20000
+%   draws, half burn-in, seed 0. The golden bands sample L, R_inf and gamma
+%   jointly with a residual-based noise; sample_drt_posterior holds L and
+%   R_inf at the MAP and uses the low-bias noise, so the golden bands are
+%   not the reference (measured: band widths within 16 % (zarc_noisy) and
+%   5 % (lib), means within 6 % and 3 %, relative 2-norms where gamma > 5 %
+%   of its maximum). What the two share is checked: the MAP equals the
+%   golden one (on LIB, where the golden solve is not converged, it has a
+%   lower objective and agrees to 2e-3), R_inf is constant over the draws,
+%   and every MAP maximum above 50 % of the largest lies inside the 99 %
+%   band. Smaller sharp maxima need not: on LIB the MAP of the minor arc at
+%   tau = 1.8 ms is 0.0064 ohm against a 99.5 % quantile of 0.0059 ohm
+%   (stable at 40000 draws; the posterior of that arc is wide and skewed,
+%   mean 0.0024 ohm).
 %   Run with run_all_tests(true); each case takes minutes.
 
     properties (TestParameter)
@@ -34,7 +34,7 @@ classdef test_bayesian_golden < matlab.unittest.TestCase
             Z = complex(ds.Z_re, ds.Z_im);
             fit = fit_drt(ds.freq, Z, struct('tau_grid', ds.tau_extended_window));
             if strcmp(dataset, 'lib')
-                % 2.0.10 did not converge on LIB: the 2.1.1 MAP has a lower
+                % The golden solve is not converged on LIB: the MAP has a lower
                 % objective than the golden one and agrees with it as in
                 % test_fit_drt/testGoldenFits (measured: 1.5e-4 relative).
                 testCase.verifyLessThanOrEqual(tikhonov_objective(ds.freq, Z, fit, fit.x), ...

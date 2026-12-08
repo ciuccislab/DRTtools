@@ -165,7 +165,7 @@ function testInvalidDrtTypeLeavesTheAxes(testCase)
     hold(ax, 'off');
 end
 
-% Views, results and the axis labels of 2.1.5 (as written, before the
+% Views, results and their axis labels in ohm (as written, before the
 % label macros are replaced), for the label tests.
 function cases = label_cases(testCase)
 
@@ -228,9 +228,9 @@ function labels = drawn_labels(ax)
     labels = {ax.XLabel.String, ax.YLabel.String, entries};
 end
 
-function testDefaultLabelsAreThoseOf215(testCase)
+function testDefaultLabels(testCase)
     % Without an impedance unit (no option, no import_info, or an
-    % import_info in ohm) every label is that of 2.1.5, character for
+    % import_info in ohm) every label is the label in ohm, character for
     % character; legends do not name the unit.
     ax = testCase.TestData.ax;
     cases = label_cases(testCase);
@@ -321,13 +321,13 @@ function testInvalidImpedanceUnitLeavesTheAxes(testCase)
 end
 
 function testDrtDisplayUnit(testCase)
-    % drt_display: without a unit (or in ohm) the labels of 2.1.5; with an
+    % drt_display: without a unit (or in ohm) the labels in ohm; with an
     % area-specific unit the labels name it; X and Y never change.
     fit = testCase.TestData.fit;
     tau = fit.tau_fine;
     gamma = fit.gamma_fine;
     gamma_label = '\gamma(ln \tau) / \Omega';
-    labels_215 = { ...
+    defaultLabels = { ...
         '\tau / s', gamma_label; ...
         '{\itf}_{char} / Hz', gamma_label; ...
         '\tau / s', '{\itg}_{\tau}(\tau) / (\Omega s^{\minus1})'; ...
@@ -337,7 +337,7 @@ function testDrtDisplayUnit(testCase)
     ohm = char(937);
     for type = 1:6
         [x, y, labels] = drt_display(tau, gamma, type);
-        verifyEqual(testCase, labels, labels_215(type, :), sprintf('type %d', type));
+        verifyEqual(testCase, labels, defaultLabels(type, :), sprintf('type %d', type));
         for unit = {[], '', ohm, 'ohm'}
             [x_u, y_u, labels_u] = drt_display(tau, gamma, type, struct('impedance_unit', unit(1)));
             verifyEqual(testCase, {x_u, y_u, labels_u}, {x, y, labels}, sprintf('type %d', type));
@@ -345,7 +345,7 @@ function testDrtDisplayUnit(testCase)
         [x_a, y_a, labels_a] = drt_display(tau, gamma, type, ...
             struct('impedance_unit', [ohm ' cm' char(178)]));
         verifyEqual(testCase, {x_a, y_a}, {x, y}, sprintf('type %d', type));
-        verifyEqual(testCase, labels_a, strrep(labels_215(type, :), '\Omega', '\Omega cm^{2}'), ...
+        verifyEqual(testCase, labels_a, strrep(defaultLabels(type, :), '\Omega', '\Omega cm^{2}'), ...
             sprintf('type %d', type));
     end
 end

@@ -176,7 +176,7 @@ function check = check_tau_grid(fit, opts)
     SIDE_AREA_SHARE = 0.1;
     % Peak table: a pair is stable when its time moves by at most
     % PEAK_TIME_DECADES (the 0.10-decade recovery rule of the Boundary-20
-    % review) and its area by at most PEAK_AREA_SHARE. Peaks have a
+    % fixtures) and its area by at most PEAK_AREA_SHARE. Peaks have a
     % prominence of at least PEAK_PROMINENCE of max(gamma), as
     % diagnostics.peaks; near a new grid end of at least
     % END_PEAK_PROMINENCE, which lists the end mass of C11 (0.3 to 0.4 %)

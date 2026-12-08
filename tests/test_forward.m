@@ -9,7 +9,7 @@ function setupOnce(testCase)
     testCase.TestData.data = load(fullfile(testCase.TestData.golden, 'datasets.mat'));
 end
 
-%% Reconstruction of an analytic ZARC (ported from test_assemble_A)
+%% Reconstruction of an analytic ZARC
 
 function testGaussianReproducesZarc(testCase)
     verifyZarcReconstruction(testCase, 'Gaussian');
@@ -124,7 +124,7 @@ function testInvalidInputsAreRejected(testCase)
         'DRTtools:InvalidPWLGrid');
 end
 
-%% Piecewise linear (ported from test_forward_basis_consistency)
+%% Piecewise linear
 
 function testEveryPwlColumnMatchesIndependentAdaptiveQuadrature(testCase)
     freq = [3e5; 17; 0.004];
@@ -187,7 +187,7 @@ function testCoarseIrregularGridCannotRegressToMassLumping(testCase)
     testCase.verifyGreaterThan(abs(lumped(4) - actual(4)), 0.9);
 end
 
-%% Coordinates (ported from test_coordinate_contract)
+%% Coordinates
 
 function testSingleRcPeakAndDirectKernelQuadrature(testCase)
     tau_0 = 0.025;
@@ -242,11 +242,11 @@ function testIndependentJacobiansAndResistanceConservation(testCase)
     testCase.verifyEqual(A_re(3:end), [h, 0]/2 + [0, h]/2, 'RelTol', 1e-10);
 end
 
-%% 2.0.10 goldens
+%% Goldens
 
 function testForwardMatricesMatchReference(testCase)
-    % forward.mat holds the 2.0.10 DRT blocks, rebuilt here from the
-    % stored grid and epsilon.
+    % forward.mat holds golden DRT blocks, rebuilt here from the stored grid
+    % and epsilon.
     forward = load(fullfile(testCase.TestData.golden, 'forward.mat')).forward;
     testCase.verifyNumElements(forward, 16);
     for c = forward.'
@@ -262,7 +262,7 @@ function testForwardMatricesMatchReference(testCase)
 end
 
 function testGoldenFitsAreReproducedByForwardModel(testCase)
-    % Z_fit = A*x for all 300 stored 2.0.10 fits (5 datasets, 2 grids,
+    % Z_fit = A*x for all 300 stored golden fits (5 datasets, 2 grids,
     % Gaussian, C2, C4, PWL).
     for name = fieldnames(testCase.TestData.data).'
         ds = testCase.TestData.data.(name{1});
@@ -292,7 +292,7 @@ end
 %% Helpers
 
 function verifyQuadrature(testCase, freq)
-    % Legacy square grid tau = 1/f, as in the 2.0.10 test.
+    % Square grid tau = 1/f (the legacy 1/f grid).
     tau = 1./freq;
     for k = drt_kernels().'
         if strcmp(k.name, 'Piecewise linear')

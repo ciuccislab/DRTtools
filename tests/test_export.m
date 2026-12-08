@@ -10,10 +10,10 @@ function setupOnce(testCase)
     state = warning('off');
     restore = onCleanup(@() warning(state));
 
-    % The 2.0.10 export goldens hold the LIB Gaussian fit (combined data, no
-    % L, 1st order, lambda 1e-3) on the stored extended grid. The 2.1.1
-    % result is refitted on that grid and given the stored coefficients, so
-    % that the comparison tests the export, not the fit.
+    % The export goldens hold the LIB Gaussian fit (combined data, no L, 1st
+    % order, lambda 1e-3) on the stored extended grid. The result is
+    % refitted on that grid and given the stored coefficients, so that the
+    % comparison tests the export, not the fit.
     cases = load(fullfile(golden, 'fit_drt_lib.mat')).cases;
     k = find(strcmp({cases.grid}, 'extended_window') & strcmp({cases.rbf_type}, 'Gaussian') & ...
         strcmp({cases.data_used}, 'Combined Re-Im Data') & ~[cases.inductance] & ...
@@ -27,7 +27,7 @@ function setupOnce(testCase)
     testCase.TestData.fit = fit;
 
     run = load(fullfile(golden, 'bht_lib.mat')).runs(1);
-    % the export goldens hold a BHT without L (the default before 2.1.3)
+    % the export goldens hold a BHT without L (inductance false)
     bht = fit_bht(lib.freq, complex(lib.Z_re, lib.Z_im), struct('tau_grid', ...
         run.tau_basis, 'max_attempts', 1, 'num_mc_samples', 100, 'inductance', false));
     for name = {'gamma_coefficients_re', 'gamma_coefficients_im', 'mu_R_inf'}
@@ -48,9 +48,9 @@ end
 % ---------------------------------------------------------------- goldens
 
 function testGoldenDataRows(testCase)
-    % Data rows of the 2.0.10 export, method by method. 'fine' rows are
-    % written on the 2.0.10 display grid; 'measurement' rows are evaluated
-    % at tau = 1/(2*pi*f).
+    % Data rows of the golden exports, method by method. 'fine' rows are
+    % written on the display grid stored in the goldens; 'measurement' rows
+    % are evaluated at tau = 1/(2*pi*f).
     fit = testCase.TestData.fit;
     bayes = testCase.TestData.bayes;
     golden = testCase.TestData.export;
@@ -88,7 +88,7 @@ function testGoldenDataRows(testCase)
     end
 end
 
-% ---------------------------------------------- ported from 2.0.10
+% ------------------------------------------ data blocks and display types
 
 function testPeakBlockUsesPhysicalCoordinatesAndUnits(testCase)
     p = [1.25, 2.5, 4.75; -3.0, 0.125, 2.25; 0.2, 0.35, 0.5];
@@ -396,16 +396,14 @@ function testFittedEisOfFitAndBhtReadsBackExactly(testCase)
 end
 
 function testAreaSpecificUnitSurvivesTheFittedEisRoundTrip(testCase)
-    % The verification report of 28 November 2026: a fitted export of data
-    % in mOhm cm^2 read back in ohm, because the suffix _ohm of the column
-    % names was taken as the unit. The '# impedance_unit:' line now gives
-    % the unit of a DRTtools export: CSV and TXT, fit and BHT, read back
-    % exactly and in ohm cm^2, and a reimported file exported again keeps
-    % it. The column names and the header lines are those of 2.1.4.
+    % A fitted export of data in mOhm cm^2: the '# impedance_unit:' line
+    % gives the unit of a DRTtools export, and the suffix _ohm of the column
+    % names stands for it. CSV and TXT, fit and BHT, read back exactly and in
+    % ohm cm^2, and a reimported file exported again keeps the unit.
     state = warning;
     testCase.addTeardown(@() warning(state));
     warning('off', 'DRTtools:GridEdgePeak');
-    fixtures = fullfile(fileparts(mfilename('fullpath')), 'fixtures', 'verification_report');
+    fixtures = fullfile(fileparts(mfilename('fullpath')), 'fixtures', 'area_unit');
     area = [char(937) ' cm' char(178)];
     [freq, Z, info] = read_eis_file(fullfile(fixtures, 'area_minus.csv'));
     verifyEqual(testCase, {info.impedance_unit, info.impedance_unit_source}, {area, ['m' area]});
@@ -442,7 +440,8 @@ function testAreaSpecificUnitSurvivesTheFittedEisRoundTrip(testCase)
                 {area, area}, label);
         end
     end
-    % the 2.1.3 export of the report reads in ohm cm^2, with its values
+    % mat_area.csv, a fitted DRTtools export with an
+    % '# impedance_unit:' line, reads in ohm cm^2, with its values
     file = fullfile(fixtures, 'mat_area.csv');
     lines = readlines(file);
     rows = str2double(split(lines(find(startsWith(lines, 'observation'), 1) + 1:end - ...
@@ -546,7 +545,7 @@ end
 function testExportSavedInAnotherEncodingNamesTheEncoding(testCase)
     % An export saved again in Windows-1252 (as a spreadsheet program may do)
     % has "? cm" and the byte 0xB2 where DRTtools wrote UTF-8 "Ω cm²". It is
-    % refused, and the message now says that the encoding may be the cause.
+    % refused, and the message says that the encoding may be the cause.
     [freq, Z] = make_zarc_data(5);
     area = [char(937) ' cm' char(178)];
     info = struct('source', 'cell.csv', 'frequency_unit', 'Hz', 'imaginary_convention', ...
@@ -622,12 +621,12 @@ function testHeaderKeysSelectionImportAndSanitising(testCase)
     verifyFalse(testCase, isfield(h, 'seed'));
 end
 
-% ------------------------------------------------- grid support (2.1.4)
+% ----------------------------------------------------------- grid support
 
 function testGridSupportLinesOfADefaultFit(testCase)
     % A control spectrum (C01) at default options: the check is ok and no
-    % warning is raised. The new lines follow N_tau, warnings ends the
-    % header, and the 2.1.3 keys keep their order.
+    % warning is raised. The grid-support lines follow N_tau, warnings ends
+    % the header, and the other keys keep their order.
     [freq, Z] = boundary20_case('C01');
     fit = verifyWarningFree(testCase, @() fit_drt(freq, Z));
     file = testCase.TestData.file;
@@ -742,7 +741,7 @@ function testGridSupportLinesOfASelection(testCase)
         h.lambda_reselected}, {'1', first.policy, sel.grid_extension.reason, '1'});
     verifyEqual(testCase, str2double(h.first_grid_tau_min_s), first.tau_min_s, 'AbsTol', 0);
     verifyFalse(testCase, contains(h.warnings, 'SelectionGridSupport'));
-    % the old selection keys keep their place before sigma_noise
+    % the selection keys keep their place before sigma_noise
     [~, keys] = read_header(file);
     verifyEqual(testCase, find(strcmp(keys, 'sigma_noise')), find(strcmp(keys, 'folds')) + 1);
 
@@ -761,13 +760,13 @@ function testGridSupportLinesOfASelection(testCase)
     verifyEqual(testCase, h.warnings, strjoin(expected, ', '));
 end
 
-function testBhtResultStillExports(testCase)
+function testBhtResultExports(testCase)
     % A fit_bht result exports with the grid lines it has: no extrapolated
-    % areas. Since 2.1.4 fit_bht checks its grid (a fit_drt proxy), so the
-    % verdict is that of its diagnostics.grid_check; without the check it is
-    % 'not run'. This BHT is on the stored extended grid of the goldens,
-    % which reaches past the data: the check adds no node and needs no refit,
-    % which the header says since 2.1.5 ('not needed'; 2.1.4 wrote 'ok').
+    % areas. fit_bht checks its grid (a fit_drt proxy), so the verdict is
+    % that of its diagnostics.grid_check; without the check it is 'not run'.
+    % This BHT is on the stored extended grid of the goldens, which reaches
+    % past the data: the check adds no node and needs no refit, which the
+    % header says ('not needed').
     bht = testCase.TestData.bht;
     file = testCase.TestData.file;
     export_drt(file, bht, 'fine');
@@ -799,7 +798,7 @@ function testBhtGridCheckLines(testCase)
         {'flagged', 'fast', '0', 'DRTtools:GridSupport'});
     verifyEqual(testCase, str2double(h.grid_check_rss_ratio), ...
         bht.diagnostics.grid_check.rss_ratio, 'RelTol', 1e-6);
-    % the BHT has no lambda to reselect (2.1.4 wrote lambda_reselected: 0)
+    % the BHT has no lambda to reselect
     o.extend_on_edge_peak = true;
     export_drt(file, fit_bht(freq, Z, o), 'fine');
     h = read_header(file);
@@ -811,7 +810,7 @@ end
 
 function testGridCheckNotNeededOnAGridPastTheData(testCase)
     % A fit on nodes that reach well past the data: the check adds no node
-    % and refits nothing, and the header says 'not needed' instead of 'ok'.
+    % and refits nothing, and the header says 'not needed', not 'ok'.
     [freq, Z] = make_zarc_data(5);
     fit = fit_drt(freq, Z, struct('tau_grid', logspace(log10(1/(2*pi*max(freq))) - 3, ...
         log10(1/(2*pi*min(freq))) + 3, 81)));
@@ -824,13 +823,13 @@ function testGridCheckNotNeededOnAGridPastTheData(testCase)
 end
 
 function testWarningsOfSamplingPeaksAndBht(testCase)
-    % The warnings line lists the warnings of the posterior, the peak fit
-    % and the BHT parts, derived from what they record (2.1.4 wrote 'none'
-    % for them): HMCReflectionLimit (capped_transitions > 0), HMCNotConverged
-    % (rhat_max > 1.05), LowEffectiveTailSupport (fewer than 10 effective
-    % draws per tail), PeakFitNotConverged (an exit flag <= 0),
-    % NoPositivePeakResidual (fewer peaks than requested), BHTNotConverged,
-    % BHTHyperparameterBoundary and BHTInductiveDataWithoutL.
+    % The warnings line lists the warnings of the posterior, the peak fit and
+    % the BHT parts, derived from what they record: HMCReflectionLimit
+    % (capped_transitions > 0), HMCNotConverged (rhat_max > 1.05),
+    % LowEffectiveTailSupport (fewer than 10 effective draws per tail),
+    % PeakFitNotConverged (an exit flag <= 0), NoPositivePeakResidual (fewer
+    % peaks than requested), BHTNotConverged, BHTHyperparameterBoundary and
+    % BHTInductiveDataWithoutL.
     state = warning;
     testCase.addTeardown(@() warning(state));
     warning('off', 'DRTtools:LowEffectiveTailSupport');
@@ -909,10 +908,10 @@ function testWarningsOfSamplingPeaksAndBht(testCase)
 end
 
 function testSamplerKeysOfAPosteriorHeader(testCase)
-    % The header of a Bayesian export records the sampler (since 2.1.6):
-    % sampler, proposal_acceptance_rate ('not applicable (HMC)' for HMC),
-    % acceptance_rate and capped_transitions, after every 2.1.5 key and
-    % before warnings. read_eis_file still refuses the file as a DRT.
+    % The header of a Bayesian export records the sampler: sampler,
+    % proposal_acceptance_rate ('not applicable (HMC)' for HMC),
+    % acceptance_rate and capped_transitions, after the other posterior keys
+    % and before warnings. read_eis_file refuses the file as a DRT.
     state = warning;
     testCase.addTeardown(@() warning(state));
     warning('off', 'DRTtools:LowEffectiveTailSupport');
@@ -945,7 +944,7 @@ function testSamplerKeysOfAPosteriorHeader(testCase)
         end
         verifyError(testCase, @() read_eis_file(file), 'DRTtools:NotASpectrum', sampler{1});
     end
-    % a posterior struct without these fields (as in 2.1.5) writes none of them
+    % a posterior struct without these fields writes none of them
     post = rmfield(post, new);
     export_drt(file, fit, 'fine', struct('posterior', post));
     [~, keys] = read_header(file);
@@ -987,8 +986,9 @@ function testAtomicReplaceKeepsTargetOnFailure(testCase)
 end
 
 function testWriteProtectedTargetIsNotReplaced(testCase)
-    % movefile with the force flag replaced a read-only file. Windows has
-    % the read-only attribute besides the write permission; both protect.
+    % A read-only target is not replaced (movefile with the force flag
+    % would replace it). Windows has the read-only attribute besides the
+    % write permission; both protect.
     file = testCase.TestData.file;
     writelines("keep me", file);
     kept = fileread(file);
@@ -1015,7 +1015,7 @@ function testWriteProtectedTargetIsNotReplaced(testCase)
 end
 
 function testFolderTargetIsRefused(testCase)
-    % A folder as target left a temporary file in it.
+    % A folder as target is refused and no temporary file is left in it.
     folder = fullfile(testCase.TestData.folder, 'a_folder');
     mkdir(folder);
     verifyError(testCase, @() export_drt(folder, testCase.TestData.fit, 'fine'), ...
@@ -1027,7 +1027,8 @@ function testFolderTargetIsRefused(testCase)
 end
 
 function testFileNameMustBeText(testCase)
-    % export_drt(123, ...) wrote a file named char(123) = '{'.
+    % A file name that is not one text, e.g. export_drt(123, ...), is
+    % refused and no file (such as char(123) = '{') is written.
     here = cd(testCase.TestData.folder);
     testCase.addTeardown(@() cd(here));
     fit = testCase.TestData.fit;
@@ -1039,8 +1040,8 @@ function testFileNameMustBeText(testCase)
 end
 
 function testIncompleteOptionStructsAreRefused(testCase)
-    % Missing fields raised MATLAB:nonExistentField; the message now names
-    % the struct and the fields. An existing file is not touched.
+    % An option struct with missing fields is refused with a message that
+    % names the struct and the fields. An existing file is not touched.
     fit = testCase.TestData.fit;
     file = testCase.TestData.file;
     writelines("keep me", file);
@@ -1088,7 +1089,7 @@ function testExtraOptionFieldsChangeNothing(testCase)
     verifyTrue(testCase, contains(fileread(file), '# source_file: cell.txt'));
 end
 
-function testMissingFolderAndHeldTargetFailAsBefore(testCase)
+function testMissingFolderAndHeldTargetFail(testCase)
     fit = testCase.TestData.fit;
     missing = fullfile(testCase.TestData.folder, 'missing', 'x.csv');
     err = caught(@() export_drt(missing, fit, 'fine'));

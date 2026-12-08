@@ -5,7 +5,7 @@ function export_header(fid, result, mode, opts)
 %   lambda selection, the Bayesian sampling, the BHT scores and the peaks.
 %   A FIT_DRT result adds sigma_noise and the weights after the lambda lines:
 %   none, relative, scalar <value> or per-frequency (<N> values).
-%   After the tau grid lines come the grid-support lines of 2.1.4: the
+%   After the tau grid lines come the grid-support lines: the
 %   margins past the characteristic window, tau_extension (when used),
 %   whether the grid was extended (by EXTEND_ON_EDGE_PEAK of the fit or by
 %   the selection, SEL.grid_extended) and, if so, the first grid, the reason
@@ -16,7 +16,7 @@ function export_header(fid, result, mode, opts)
 %   was refitted, ok, or flagged with side, R_inf change and residual ratio;
 %   lambda_reselected reads 'not applicable (BHT hyperparameters)' for a BHT).
 %   The posterior lines end with the sampler, proposal_acceptance_rate (not
-%   applicable for HMC), acceptance_rate and capped_transitions (2.1.6).
+%   applicable for HMC), acceptance_rate and capped_transitions.
 %   The last line, warnings, lists the DRTtools warnings that the selection,
 %   the fit, the posterior and the peak fit (OPTS.peak_report) raised,
 %   derived from what they record (export_warnings).
@@ -116,7 +116,7 @@ end
 
 
 function sampler_lines(put, post)
-% The sampler of SAMPLE_DRT_POSTERIOR (since 2.1.6), after the 2.1.5 keys,
+% The sampler of SAMPLE_DRT_POSTERIOR, after the other posterior keys,
 % each when POST has it: proposal_acceptance_rate is NaN for HMC.
     if isfield(post, 'sampler')
         put('sampler', post.sampler);
@@ -163,7 +163,7 @@ function grid_support_lines(put, result, sel)
         put('first_grid_tau_min_s', first.tau_min_s);
         put('first_grid_tau_max_s', first.tau_max_s);
         put('first_grid_N_tau', first.N_taus);
-        % a FIT_BHT result of 2.1.3 records no reason: it extended on pinned peaks only
+        % a grid_extension without a reason field extended on pinned peaks only
         reason = 'pinned_peak';
         if isfield(extension, 'reason')
             reason = extension.reason;

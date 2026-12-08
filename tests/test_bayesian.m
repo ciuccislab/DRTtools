@@ -1,6 +1,6 @@
 function tests = test_bayesian
 %TEST_BAYESIAN HMC_exact, sample_drt_posterior, sample quantiles and ESS.
-%   The comparison with the 2.0.10 goldens (20000 draws) is in the slow
+%   The comparison with the goldens (20000 draws) is in the slow
 %   test_bayesian_golden.
     tests = functiontests(localfunctions);
 end
@@ -75,7 +75,7 @@ function fit = two_parameter_fit(r_inf_mean)
         'freq', [1; 0.1]);
 end
 
-%% Private helpers (ported from test_marginalization, test_effective_sample_size)
+%% Private helpers
 
 function testSampleQuantilesMatchR5GoldenValues(testCase)
     in_private(testCase);
@@ -106,8 +106,7 @@ function testEffectiveSampleSize(testCase)
     testCase.verifyEqual(effective_sample_size(repmat([0.8; 1.3; 0], 1, 500)), [1; 1; 1]);
 end
 
-%% HMC_exact (ported from test_hmc_limits, test_hmc_transition_integrity,
-%% test_posterior_constraints)
+%% HMC_exact
 
 function testCovarianceAndPrecisionModesTransformSamePhysicalHalfspace(testCase)
     rng_guard(testCase);
@@ -235,10 +234,10 @@ function testAutoUsesRejectionWhenTheSecondPilotAffordsIt(testCase)
     % 'auto' tries a second pilot of 16384 proposals when the first (256)
     % has fewer than 8 hits. On C09 on the grid the extend button suggests,
     % at lambda = 1e-3, and on C17 at the lambda of minimum-mean CV, it then
-    % uses rejection (2.1.4: HMC, which did not converge in minutes); the
-    % draws are those of an explicit sampler = 'rejection'. Where the pilot
-    % has no hit (LIB_data at lambda 0.1), 'auto' runs HMC exactly as 2.1.4,
-    % the draws of an explicit sampler = 'hmc'. No run is stopped early.
+    % uses rejection (HMC does not converge there in minutes); the draws are
+    % those of an explicit sampler = 'rejection'. Where the pilot has no hit
+    % (LIB_data at lambda 0.1), 'auto' runs HMC, with the draws of an
+    % explicit sampler = 'hmc'. No run is stopped early.
     state = warning;
     testCase.addTeardown(@() warning(state));
     for id = strcat('DRTtools:', {'GridSupport', 'GridEdgePeak', 'OpenLowFrequencyTail', ...
@@ -334,7 +333,7 @@ function testInvalidStartAndPrecisionAreErrors(testCase)
         false, 10, [1; 1]), 'DRTtools:HMCPrecisionFailure');
 end
 
-%% sample_drt_posterior (ported from test_posterior_sampling, test_marginalization)
+%% sample_drt_posterior
 
 function testNuisanceIsHeldAtMapWithExactConditioning(testCase)
     % Joint unconstrained mean (R_inf, gamma) = (6, 4) with correlation 0.8,
@@ -396,7 +395,7 @@ function testExactConditioningVersusNaiveSlicing(testCase)
 end
 
 function testNoFastEndRinfDrainPlateau(testCase)
-    % Sampling R_inf jointly moved it into the nodes faster than the
+    % Sampling R_inf jointly would move it into the nodes faster than the
     % measured window (two-RC on [1e-7, 100] s: R_inf 4.7 -> 0.35 ohm, a
     % plateau of 0.8 ohm and 10 ohm of spurious polarization). With R_inf
     % at the MAP, the mean there stays below 2 % of the peak and the area
@@ -439,8 +438,8 @@ function testBandsArePointwiseQuantilesOfMappedDraws(testCase)
         'AbsTol', 1e-12*scale);
     testCase.verifyEqual(post.gamma_mean_fine, map_array_to_gamma(fit.tau_fine, ...
         fit.tau_basis, mean(draws, 2), fit.epsilon, fit.rbf_type), 'AbsTol', 1e-12*scale);
-    % The legacy band (coefficient quantiles, mapped afterwards) is not a
-    % quantile of gamma: it is materially wider.
+    % A band of coefficient quantiles, mapped afterwards, is not a quantile
+    % of gamma: it is materially wider.
     legacy = map_array_to_gamma(fit.tau_fine, fit.tau_basis, ...
         sample_quantiles(draws, 0.995), fit.epsilon, fit.rbf_type);
     testCase.verifyGreaterThan(max(legacy - q(:, 2)), 0.1*scale);
@@ -476,8 +475,8 @@ end
 function testStuckChainIsAnErrorNotAZeroWidthBand(testCase)
     % A nearly unregularized posterior (lambda = 1e-8) whose unconstrained
     % mean lies 1e6 sd below gamma = 0: every HMC trajectory hits the
-    % reflection cap. This used to return a band collapsed onto the start
-    % with ess_min = total_draws.
+    % reflection cap. This raises an error rather than returning a band
+    % collapsed onto the start with ess_min = total_draws.
     fit = struct('active', [false; false; true], 'posterior_precision', diag([0, 0, 1]), ...
         'posterior_mean', [0; 0; -1e6], 'x', [0; 0; 0], 'uncertainty_available', true, ...
         'tau_basis', 1, 'epsilon', 1, 'rbf_type', 'Gaussian', 'tau_fine', [0.1; 1; 10], ...

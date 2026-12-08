@@ -17,7 +17,7 @@ end
 function setup(testCase)
     root = fileparts(fileparts(mfilename('fullpath')));
     file = fullfile(root, 'import file samples', 'synthetic', 'quickstart_two_rc.csv');
-    % the legacy .fig stores the panel ShadowColor, which MATLAB now ignores
+    % the .fig stores the panel ShadowColor, which current MATLAB ignores
     testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
         'MATLAB:Uipanel:UnsupportedProperty'));
     fig = DRTtools;
@@ -622,7 +622,7 @@ function testBayesianBands(testCase)
     post = h.result.posterior;
     verifyEqual(testCase, post.total_draws, 4000);
     verifySubstring(testCase, get(h.selection_status, 'String'), '4000 draws');
-    % the status line names the sampler (2.1.6)
+    % the status line names the sampler
     names = struct('hmc', '4 chains, HMC sampler, ', 'rejection', ...
         sprintf('4 chains, rejection sampler, acceptance %.3g%%, ', 100*post.proposal_acceptance_rate));
     verifySubstring(testCase, get(h.selection_status, 'Tooltip'), names.(post.sampler));
@@ -684,7 +684,7 @@ function testBhtViewsAndScores(testCase)
         verifyEqual(testCase, sortrows([[lines.XData]', [lines.YData]']), sortrows([[x; x], [y_re; y_im]]));
     end
 
-    % peaks are not fitted to a BHT result; the status line says so (2.1.6)
+    % peaks are not fitted to a BHT result; the status line says so
     callback(fig, 'peak_analysis_Callback', fig);
     verifyEqual(testCase, guidata(fig).method_tag, 'BHT');
     verifyEqual(testCase, get(h.selection_status, 'Tooltip'), ['Peak Fit applies to a ' ...
@@ -869,7 +869,7 @@ function testDiscardInductiveDataLowersPeakCount(testCase)
         verifyEqual(testCase, get(h.selection_status, 'Tooltip'), status);
     end
 
-    % a previous count the data no longer allow is not restored: the
+    % a previous count the new data do not allow is not restored: the
     % nearest allowed value is written instead
     h = guidata(fig);
     h.peak_previous = '10';
@@ -906,7 +906,7 @@ function testNumberFieldsRefuseCommaAndNonFinite(testCase)
     callback(fig, 'sample_number_Callback', h.sample_number);
     verify_dialog(testCase, 'Invalid Sample Number');
     verifyEqual(testCase, get(h.sample_number, 'String'), '20000');
-    % blanks and an exponent are still read
+    % blanks and an exponent are read
     for entry = {' 2e-3 ', '2e4'}
         set(h.value, 'String', entry{1});
         callback(fig, 'value_Callback', h.value);
@@ -970,7 +970,7 @@ function testNumberFieldsRefuseComplexAndHexText(testCase)
     end
     verifyEmpty(testCase, setdiff(findall(groot, 'Type', 'figure'), fig));
 
-    % plain decimal numbers are read as before
+    % plain decimal numbers are read
     for entry = {'1e-3', '0.001', ' 2E-3 ', '+5e-4', '.5'}
         set(h.value, 'String', entry{1});
         callback(fig, 'value_Callback', h.value);
@@ -1124,8 +1124,8 @@ end
 
 
 function testCustomRangeLimitsInTheWindow(testCase)
-    % pts / decade below 1 and a grid of more than 2000 nodes were accepted;
-    % now they give the dialog, and the field and the range in use stay
+    % pts / decade below 1 and a grid of more than 2000 nodes give the
+    % dialog, and the field and the range in use stay
     fig = testCase.TestData.fig;
     h = guidata(fig);
     set(h.tau_grid_mode, 'Value', 3);
@@ -1599,10 +1599,10 @@ end
 
 
 function testAutomaticRunPressedTwiceGivesTheSameNotes(testCase)
-    % 2.1.4 checked the grid of the lambda search at the lambda field, which
-    % shows the previous selection after an automatic run, so pressing the
-    % same run twice could change the notes and the warnings line. The check
-    % now uses lambda = 1e-3 whatever the field shows.
+    % The grid of the lambda search is checked at lambda = 1e-3, not at the
+    % lambda field, which shows the previous selection after an automatic
+    % run: pressing the same run twice gives the same notes and export
+    % header.
     d = testCase.TestData;
     fig = d.fig;
     root = fileparts(mfilename('fullpath'));
@@ -1628,9 +1628,8 @@ end
 
 function testBayesianAfterAutomaticExtendIsReselected(testCase)
     % C17 in automatic mode: the extend button reselects lambda on the new
-    % grid; a Bayesian run there fits at that lambda and is now labelled
-    % "lambda reselected" (2.1.4: "not reselected"). After a manual change
-    % of lambda it is not.
+    % grid; a Bayesian run there fits at that lambda and is labelled
+    % "lambda reselected". After a manual change of lambda it is not.
     d = testCase.TestData;
     fig = d.fig;
     root = fileparts(mfilename('fullpath'));
@@ -1669,8 +1668,8 @@ function testBayesianExtendInAutomaticModeReselectsLambda(testCase)
     % C17 in automatic mode: simple run, a Bayesian result on the same grid,
     % then the extend button of that result. The rerun selects lambda and
     % the penalty order on the extended grid as the simple run does, then
-    % samples (before this fix it sampled at the lambda in use). A Bayesian
-    % run started by its own button keeps the lambda in use.
+    % samples. A Bayesian run started by its own button keeps the lambda in
+    % use.
     d = testCase.TestData;
     fig = d.fig;
     [first, h] = bayesian_result_of_c17(testCase, fig);
@@ -1708,8 +1707,8 @@ function testBayesianExtendInAutomaticModeReselectsLambda(testCase)
     header = fileread(file);
     verifySubstring(testCase, header, sprintf('# selection_rule: minimum_mean\n'));
     verifySubstring(testCase, header, sprintf('# lambda_reselected: 1\n'));
-    % the Bayesian button on that grid keeps the selected lambda and, since
-    % 2.1.6, the selection behind it (2.1.5: none)
+    % the Bayesian button on that grid keeps the selected lambda and the
+    % selection behind it
     selected = h.result.selection;
     callback(fig, 'bayesian_button_Callback', fig);
     h = guidata(fig);
@@ -1796,8 +1795,8 @@ end
 
 function testExtensionRecordBelongsToItsAnalysis(testCase)
     % After the extend button of a DRT fit, a BHT on the same grid is a run
-    % on a custom grid: it no longer carries the DRT fit's pinned peaks and
-    % reason (2.1.4 recorded them). The DRT runs on that grid still do.
+    % on a custom grid: it does not carry the DRT fit's pinned peaks and
+    % reason. The DRT runs on that grid do.
     d = testCase.TestData;
     fig = d.fig;
     root = fileparts(mfilename('fullpath'));
@@ -1823,8 +1822,8 @@ end
 function testSearchGridNoteNamesTheSideAndTheButton(testCase)
     % The base fit of the lambda search lacks support, but the fit at the
     % selected lambda shows no pinned peak and no flagged check: the note
-    % names the side and the extend button (2.1.4 named neither), and the
-    % button offers the grid suggested for the search.
+    % names the side and the extend button, and the button offers the grid
+    % suggested for the search.
     state = warning('off', 'DRTtools:GridSupport');
     testCase.addTeardown(@() warning(state));
     [freq, Z] = boundary20_case('C10');
@@ -1895,11 +1894,11 @@ end
 
 
 function testSamplingAndPeakNotesShowEveryWarning(testCase)
-    % 2.1.5 showed only the last warning of a run: LowEffectiveTailSupport
-    % hid HMCNotConverged and HMCReflectionLimit, NoPositivePeakResidual hid
-    % PeakFitNotConverged. The notes are now read from the posterior and
-    % the peak report. Stand-ins of sample_drt_posterior and
-    % fit_gaussian_peaks (first on the path) make every warning apply.
+    % The status notes are read from the posterior and the peak report, so
+    % LowEffectiveTailSupport does not hide HMCNotConverged and
+    % HMCReflectionLimit, nor NoPositivePeakResidual PeakFitNotConverged.
+    % Stand-ins of sample_drt_posterior and fit_gaussian_peaks (first on the
+    % path) make every warning apply.
     fig = testCase.TestData.fig;
     stand_in(testCase, 'sample_drt_posterior', '[post, draws] = sample_drt_posterior(fit, opts)', ...
         {'[post, draws] = s.original(fit, opts);', ...
@@ -1966,8 +1965,8 @@ end
 
 function testBayesianStartAfterAutomaticRunExportsTheSelection(testCase)
     % A Bayesian Start at the lambda of the last automatic simple run, with
-    % the same settings, exports that selection: 2.1.5 wrote no selection_*,
-    % rho or folds lines. After a manual lambda it exports none.
+    % the same settings, exports that selection (selection_*, rho and folds
+    % lines). After a manual lambda it exports none.
     d = testCase.TestData;
     fig = d.fig;
     h = guidata(fig);
@@ -2004,7 +2003,7 @@ end
 
 
 function testMixedUnitImportShowsTheConversion(testCase)
-    % The mixed-unit file of the verification report: the Import Error
+    % A file with mixed impedance units: the Import Error
     % dialog gives the factor and which column to multiply, and the data
     % stay as they were
     d = testCase.TestData;
@@ -2024,8 +2023,8 @@ function testAreaSpecificUnitInAxesMenuAndNotes(testCase)
     % C10 of the Boundary-20 fixtures with its columns named in Ohm cm^2:
     % the import notice, the DRT-type menu, the axis labels and the R_inf
     % notes of the status line name the unit; the values are those of the
-    % file in ohm. The export of the area-specific verification file and a
-    % file in ohm show ohm again.
+    % file in ohm. Another area-specific file keeps the unit; a file in ohm
+    % shows ohm again.
     d = testCase.TestData;
     fig = d.fig;
     root = fileparts(mfilename('fullpath'));
@@ -2078,12 +2077,12 @@ function testAreaSpecificUnitInAxesMenuAndNotes(testCase)
     verifyTrue(testCase, any(strcmp(notes, sprintf('R_inf traded against fast area (sum %.4g ohm)', ...
         fit.R_inf + fit.diagnostics.extrapolated_area(1)))));
 
-    % an export in ohm cm^2 (the verification report file) keeps the unit
-    callback(fig, 'import_file', fig, fullfile(root, 'fixtures', 'verification_report', 'mat_area.csv'));
+    % another file in ohm cm^2 keeps the unit
+    callback(fig, 'import_file', fig, fullfile(root, 'fixtures', 'area_unit', 'mat_area.csv'));
     h = guidata(fig);
     verifyEqual(testCase, h.import_info.impedance_unit, area);
     verifyEqual(testCase, ax.XLabel.String, tex('{\itZ}\prime / \Omega cm^{2}'));
-    % a file in ohm: the labels, the menu and the notice of 2.1.5
+    % a file in ohm: ohm labels and menu entries, and no unit notice
     callback(fig, 'import_file', fig, d.file);
     h = guidata(fig);
     verifyEqual(testCase, get(h.DRT_type, 'String'), DRTtools('drt_type_menu').');
@@ -2099,7 +2098,7 @@ end
 
 
 function testWithoutOptimizationToolbox(testCase)
-    % The installation of the verification report: licensed, but without
+    % An installation licensed for the Optimization Toolbox but without
     % optimoptions, fminunc and fmincon. The window opens and says so in
     % the status line; the simple fit runs; the BHT and peak buttons show
     % the DRTtools:MissingToolbox message. The probe of
@@ -2228,7 +2227,7 @@ function testFastGapCaseShowsTheGridAndExtends(testCase)
     % (lambda 1e-3, tau = 1/f): no peak is pinned, but the grid check is
     % flagged, the status line says so and the extend button is shown. The
     % refit on the extended grid at the same lambda is still displaced, as
-    % the ext15 row of native_2.1.3.csv predicts; at lambda 1e-5 on that grid
+    % the ext15 row of native_fits.csv predicts; at lambda 1e-5 on that grid
     % the target is within 0.10 decade of 2.5 us.
     d = testCase.TestData;
     fig = d.fig;
@@ -2275,7 +2274,7 @@ function testFastGapCaseShowsTheGridAndExtends(testCase)
     verifySubstring(testCase, get(h.selection_status, 'Tooltip'), ...
         ['Check: extended ' char(964) ' grid, lambda not reselected']);
     verifyEqual(testCase, char(get(h.extend_grid, 'Visible')), 'off');
-    native = readtable(fullfile(root, 'fixtures', 'boundary20', 'native_2.1.3.csv'), ...
+    native = readtable(fullfile(root, 'fixtures', 'boundary20', 'native_fits.csv'), ...
         'TextType', 'char');
     row = native(strcmp(native.case_id, 'C10') & strcmp(native.flow, 'fixed1e-3') & ...
         strcmp(native.grid, 'ext15'), :);
@@ -2328,7 +2327,7 @@ function testFastGapCaseBhtShowsTheGridCheckAndExtends(testCase)
     verifyFalse(testCase, contains(status, 'R_inf'));
     verifyEqual(testCase, char(get(h.extend_grid, 'Visible')), 'on');
     grid = bht.diagnostics.suggested_grid;
-    % first_peaks: the peaks pinned in either part (as in 2.1.3), even
+    % first_peaks: the peaks pinned in either part, even
     % when no end is pinned in both
     first = bht.diagnostics;
     first_peaks = [first.peaks_re(first.pinned_re, :); first.peaks_im(first.pinned_im, :)];

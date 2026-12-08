@@ -1,27 +1,29 @@
 classdef test_boundary20 < matlab.unittest.TestCase
-%TEST_BOUNDARY20 The Boundary-20 spectra of the review of 2.1.3.
-%   Yuhao's 20 synthetic RC spectra (tests/fixtures/boundary20) are fitted
+%TEST_BOUNDARY20 The Boundary-20 synthetic spectra.
+%   The 20 synthetic RC spectra (tests/fixtures/boundary20) are fitted
 %   on the default grid tau = 1/f ('orig') and on the same nodes extended by
 %   1.5 decades on both sides ('ext15', BOUNDARY20_EXTENDED_NODES), scored
-%   with BOUNDARY20_SCORE and compared with native_2.1.3.csv, the results of
-%   DRTtools 2.1.3 under MATLAB R2026b, and with native_2.1.4.csv, those of
-%   2.1.4 (tools/run_boundary20.m). C05-C17 put the target in the fast-grid
-%   support gap.
+%   with BOUNDARY20_SCORE and compared with the reference tables
+%   native_fits.csv (fixed-lambda and cross-validation fits) and
+%   native_gridcheck.csv (the same with the grid-check, extension and
+%   reselection columns, written by tools/run_boundary20.m). C05-C17 put
+%   the target in the fast-grid support gap.
 %
-%   The fitted values on 'orig' and 'ext15' are those of 2.1.3, including
-%   its known defects; the warnings, the extension on a flagged grid check
-%   and the lambda selection on the extended grid are those of 2.1.4. The
-%   cross-validation test is tagged 'slow' (run_all_tests(true)).
+%   The fitted values on 'orig' and 'ext15' match native_fits.csv, the cases
+%   that miss the target included; the warnings, the extension on a flagged
+%   grid check and the lambda selection on the extended grid match
+%   native_gridcheck.csv. The cross-validation test is tagged 'slow'
+%   (run_all_tests(true)).
 
     properties
-        Native   % native_2.1.3.csv
+        Native   % native_fits.csv
         Fixed    % fixed-lambda fits: struct array, one element per fit
     end
 
     methods (TestClassSetup)
         function fitFixedLambda(testCase)
             folder = fullfile(fileparts(mfilename('fullpath')), 'fixtures', 'boundary20');
-            testCase.Native = readtable(fullfile(folder, 'native_2.1.3.csv'), ...
+            testCase.Native = readtable(fullfile(folder, 'native_fits.csv'), ...
                 'TextType', 'char', 'Delimiter', ',');
             state = warning('off', 'all');
             restore = onCleanup(@() warning(state));
@@ -62,7 +64,7 @@ classdef test_boundary20 < matlab.unittest.TestCase
         end
 
         function testRecoveredGapCases(testCase)
-            % Recovered out of the 13 gap cases C05-C17, as in 2.1.3.
+            % Recovered out of the 13 gap cases C05-C17.
             gap = testCase.Fixed([testCase.Fixed.gap_case]);
             recovered = strcmp({gap.status}, 'recovered');
             flows = {'fixed1e-03', 'orig', 0; 'fixed1e-03', 'ext15', 7; ...
@@ -77,11 +79,11 @@ classdef test_boundary20 < matlab.unittest.TestCase
 
         function testSilentGapCasesRaiseNoEdgeWarning(testCase)
             % The weak edge peaks of these gap cases stay below the 5 %
-            % prominence rule of grid_edge_peaks, or there is no maximum
-            % near the edge at all, so 2.1.3 failed silently on the default
-            % grid. GridEdgePeak is unchanged; since 2.1.4 the grid check
-            % raises DRTtools:GridSupport for all of them but C11 (0.01 ohm
-            % beside 10 ohm, below the threshold of the check).
+            % prominence rule of grid_edge_peaks, or there is no maximum near
+            % the edge at all, so GridEdgePeak is not raised on the default
+            % grid. The grid check raises DRTtools:GridSupport for all of them
+            % but C11 (0.01 ohm beside 10 ohm, below the threshold of the
+            % check).
             % IssuesWarnings cannot be negated and lastwarn keeps only the
             % last warning, so both warnings are made errors here; the edge
             % warning would come first.
@@ -112,9 +114,8 @@ classdef test_boundary20 < matlab.unittest.TestCase
         end
 
         function testEdgeExtensionRefitsTheSilentGapCases(testCase)
-            % 2.1.3 recovered 8 of 13 at 1e-5 (the native auto_ext rows).
-            % Since 2.1.4 extend_on_edge_peak also refits when the grid
-            % check is flagged, so the silent cases C10, C12, C13 and C14
+            % extend_on_edge_peak refits on a pinned peak and also when the
+            % grid check is flagged, so the silent cases C10, C12, C13 and C14
             % are refitted (reason 'grid_check'); only C11, neither pinned
             % nor flagged, keeps the default grid. At lambda = 1e-5 C10,
             % C12 and C13 are recovered: 11 of 13, the ext15 count and the
@@ -175,12 +176,13 @@ classdef test_boundary20 < matlab.unittest.TestCase
             end
         end
 
-        function testRecordedResultsOf214(testCase)
-            % native_2.1.4.csv (tools/run_boundary20.m) is what this code
-            % gives, keeps every result of 2.1.3 that no new option touches,
-            % and holds the counts quoted in the user guide and changelog.
+        function testRecordedGridCheckResults(testCase)
+            % native_gridcheck.csv (tools/run_boundary20.m) is what this code
+            % gives, agrees with native_fits.csv on the grids that the
+            % grid-check options do not touch, and holds the counts quoted in
+            % the user guide.
             folder = fullfile(fileparts(mfilename('fullpath')), 'fixtures', 'boundary20');
-            new = readtable(fullfile(folder, 'native_2.1.4.csv'), ...
+            new = readtable(fullfile(folder, 'native_gridcheck.csv'), ...
                 'TextType', 'char', 'Delimiter', ',');
             old = testCase.Native;
             names = new.Properties.VariableNames;
@@ -193,14 +195,15 @@ classdef test_boundary20 < matlab.unittest.TestCase
 
             % the fixed-lambda fits of this class
             for f = testCase.Fixed
-                label = sprintf('%s %s %s (2.1.4 file)', f.id, f.flow, f.grid);
+                label = sprintf('%s %s %s (grid-check file)', f.id, f.flow, f.grid);
                 ref = native_row(new, f.id, f.flow, f.grid);
                 testCase.verifyEqual(f.status, ref.status{1}, label);
                 testCase.verifyEqual(f.time_ratio, ref.time_ratio, 'RelTol', 1e-6, label);
                 testCase.verifyEqual(f.R_inf, ref.R_inf, 'RelTol', 1e-6, label);
             end
 
-            % grids that no new option touches give the results of 2.1.3
+            % on the grids that the grid-check options do not touch, the two
+            % tables agree
             same = ismember(old.grid, {'orig', 'ext15', 'char'});
             for k = find(same).'
                 label = sprintf('%s %s %s', old.case_id{k}, old.flow{k}, old.grid{k});
@@ -224,7 +227,7 @@ classdef test_boundary20 < matlab.unittest.TestCase
             % grid check on the default grid at lambda = 1e-3. C20 (slower
             % than the band) has an open tail: the check leaves the slow
             % side to DRTtools:OpenLowFrequencyTail, and C20 keeps its
-            % pinned peak (2.1.3).
+            % pinned peak.
             orig = strcmp(new.flow, 'fixed1e-3') & strcmp(new.grid, 'orig');
             flagged = new.case_id(orig & strcmp(new.grid_check, 'flagged'));
             testCase.verifyEqual(sort(flagged), setdiff(compose('C%02d', 4:19), ...
@@ -256,14 +259,13 @@ classdef test_boundary20 < matlab.unittest.TestCase
                     testCase.verifyEqual(s.status, ref.status{1}, label);
                     testCase.verifyEqual(sel.rho, ref.rho, 'RelTol', 1e-12, label);
                     if g == 1 && cs.gap_case
-                        % The old route, which still works when asked for
-                        % explicitly: lambda selected on the default grid is
-                        % reused for the refit on the extended grid
-                        % (grid_extension.lambda_reselected false). Since
-                        % 2.1.4 the flagged grid check also leads to the
-                        % refit, so the silent cases differ from native
-                        % auto_ext (7 of 13): C10, C12 and C13 are recovered
-                        % and C14 gives 'multiple', 10 of 13.
+                        % Asked for explicitly, lambda selected on the
+                        % default grid is reused for the refit on the
+                        % extended grid (grid_extension.lambda_reselected
+                        % false). The flagged grid check also leads to the
+                        % refit, which the auto_ext rows of native_fits.csv
+                        % (7 of 13) do not have: C10, C12 and C13 are
+                        % recovered and C14 gives 'multiple', 10 of 13.
                         options = sel.fit_options;
                         options.extend_on_edge_peak = true;
                         s = boundary20_score(fit_drt(freq, Z, options), cs);
@@ -279,7 +281,7 @@ classdef test_boundary20 < matlab.unittest.TestCase
                         recovered = recovered + strcmp(s.status, 'recovered');
                     end
                 end
-                % Since 2.1.4: select_lambda_cv with extend_on_edge_peak
+                % select_lambda_cv with extend_on_edge_peak
                 % selects lambda on the suggested grid, and fit_options fits
                 % on it. Every case but C11 (not flagged) and the controls
                 % C01, C02, C03, C18 is extended.
@@ -295,7 +297,7 @@ classdef test_boundary20 < matlab.unittest.TestCase
                     reselected{end+1} = id{1}; %#ok<AGROW>
                 end
                 if strcmp(id{1}, 'C07')
-                    % 2.1.3, lambda reused: R_inf = 0.52 ohm (truth 2)
+                    % R_inf within 15 % of the truth (2 ohm)
                     testCase.verifyEqual(fit.R_inf, cs.R_inf, 'RelTol', 0.15, label);
                 end
             end
@@ -311,7 +313,7 @@ end
 
 
 function row = native_row(native, id, flow, grid)
-% The row of native_2.1.3.csv for one case, workflow and grid. The flow
+% The row of native_fits.csv for one case, workflow and grid. The flow
 % names of the fixed-lambda fits are written 'fixed1e-3' there.
     flow = regexprep(flow, 'e-0(\d)$', 'e-$1');
     row = native(strcmp(native.case_id, id) & strcmp(native.flow, flow) & ...

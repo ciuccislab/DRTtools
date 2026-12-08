@@ -56,7 +56,7 @@ function testPeakTableVariables(testCase)
     testCase.verifyEqual(fieldnames(check).', {'needed', 'flagged', 'sides', 'reasons', ...
         'tau_extension', 'extension_nodes', 'tau_basis', 'R_inf', 'L', 'delta_R_inf', ...
         'R_inf_sd', 'R_inf_score', 'rss', 'rss_ratio', 'rss_drop_score', 'area_beyond', ...
-        'peaks', 'fit', 'failed', 'failure'});   % failed and failure since 2.1.5
+        'peaks', 'fit', 'failed', 'failure'});
     t = check.peaks;
     testCase.verifyTrue(issorted(t.tau_extended));
     testCase.verifyEqual(t.shift_decades, log10(t.tau_extended./t.tau_original), 'AbsTol', 1e-12);
@@ -178,8 +178,8 @@ end
 
 function testRefitWithoutPeaksLosesEveryPeak(testCase)
     % A fit with peaks and a refit without (gamma = 0 at lambda = 1e300):
-    % every peak of the fit is lost. Until 2.1.5 the peaks were assigned to
-    % a stretch of the refit, which has none (MATLAB:badsubscript).
+    % every peak of the fit is lost; none is assigned to a stretch of the
+    % refit, which has none.
     quiet(testCase);
     fit = fit_of('C10', struct('grid_check', false));
     fit.lambda = 1e300;
@@ -368,7 +368,7 @@ function testFlaggedCheckSetsTheSuggestedGrid(testCase)
     [freq, ~] = boundary20_case('C20');
     testCase.verifyEqual(g.tau_min_s, str2double(sprintf('%.4g', 1/max(freq))));
     testCase.verifyGreaterThan(g.tau_max_s, 10/(2*pi*min(freq)));
-    % without the check only pinned peaks set it, as in 2.1.3
+    % without the check only pinned peaks set it
     testCase.verifyEmpty(fit_of('C10', struct('grid_check', false)).diagnostics.suggested_grid);
     % controls: not flagged, no suggestion
     for id = {'C01', 'C02', 'C03', 'C18'}

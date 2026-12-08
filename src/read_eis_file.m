@@ -116,7 +116,7 @@ function [freq, Z, info] = read_eis_file(filename, opts)
 %   export of pyDRTtools (columns L, R, tau, gamma). A column with any
 %   other name keeps the file a spectrum, so a spectrum with a tau column
 %   beside columns whose names DRTtools does not recognise ("Freq. (Hz),
-%   Re (Ohm), Im (Ohm), Tau (s)") is read by position, as before 2.1.5.
+%   Re (Ohm), Im (Ohm), Tau (s)") is read by position.
 %
 %   Rows with a non-finite or non-positive frequency (placeholder rows such
 %   as NaN,NaN,NaN) are dropped; Z' and Z'' must be finite on the rows that
@@ -389,8 +389,8 @@ function check_not_drt_table(filename, fields, width)
 % columns L, R, tau, gamma). It raises DRTtools:NotASpectrum instead of
 % reading the first columns as frequency, Z' and Z''. Any other name, such
 % as a frequency column DRTtools does not recognise ("Freq. (Hz)", "Fr"),
-% keeps the file a spectrum, read as before: a spectrum may carry a tau
-% column besides its frequency, Z' and Z''. So does a title line with
+% keeps the file a spectrum: a spectrum may carry a tau column besides its
+% frequency, Z' and Z''. So does a title line with
 % another number of fields than the data have columns.
 
     fields = cellfun(@strtrim, fields, 'UniformOutput', false);

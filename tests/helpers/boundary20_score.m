@@ -1,5 +1,5 @@
 function s = boundary20_score(fit, cs)
-%BOUNDARY20_SCORE Score a fit of a Boundary-20 case with Yuhao's rule.
+%BOUNDARY20_SCORE Score a fit of a Boundary-20 case with the study's rule.
 %   S = BOUNDARY20_SCORE(FIT, CS) classifies the target component of CS (from
 %   BOUNDARY20_CASE) in the FIT_DRT result FIT:
 %     - gamma is evaluated with MAP_ARRAY_TO_GAMMA on a dense log-tau grid,
@@ -21,7 +21,7 @@ function s = boundary20_score(fit, cs)
 %     target_area   integral of gamma d(ln tau) over the catchment [ohm]
 %     n_maxima      number of candidates
 %
-%   This is the scoring rule of the Boundary-20 review. It needs the true
+%   This is the scoring rule of the Boundary-20 study. It needs the true
 %   parameters and is a test helper only.
 
     R = cs.R(cs.target);

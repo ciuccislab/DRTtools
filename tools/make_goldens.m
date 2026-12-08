@@ -1,8 +1,9 @@
 function make_goldens(refRoot, outDir, part)
-%MAKE_GOLDENS Freeze DRTtools 2.0.10 results as golden data for 2.1.1.
-%   MAKE_GOLDENS(REFROOT) runs the 2.0.10 reference in folder REFROOT and
+%MAKE_GOLDENS Freeze the results of a reference DRTtools as golden data.
+%   MAKE_GOLDENS(REFROOT) runs the reference DRTtools in folder REFROOT and
 %   writes tests/golden/*.mat. It resets the MATLAB path, so run it in a
-%   MATLAB process of its own: 2.0.10 and 2.1.1 share function names.
+%   MATLAB process of its own: the reference and this DRTtools share
+%   function names.
 %   MAKE_GOLDENS(REFROOT, OUTDIR) writes to OUTDIR instead, which is used
 %   to check that a second run reproduces the files.
 %   MAKE_GOLDENS(REFROOT, OUTDIR, 'forward') writes only forward.mat, and
@@ -156,9 +157,9 @@ function data = make_datasets(samples)
 end
 
 function forward = forward_cases(data)
-    % DRT blocks (columns 3:end) of the 2.0.10 forward matrices: every
+    % DRT blocks (columns 3:end) of the reference forward matrices: every
     % kernel on both quickstart grids, and Gaussian and PWL on the extended
-    % LIB grid. epsilon is the 2.0.10 value for coeff_value = 0.5 (FWHM).
+    % LIB grid. epsilon is the reference value for coeff_value = 0.5 (FWHM).
     kernels = drt_capability_registry('gui_kernels');
     sets = [repmat({'quickstart'}, 2*numel(kernels), 1), ...
         repmat({'extended_window'; 'reciprocal_frequency'}, numel(kernels), 1), ...
@@ -180,14 +181,14 @@ function forward = forward_cases(data)
 end
 
 function penalty = penalty_cases(data)
-    % DRT blocks (rows and columns 3:end) of the 2.0.10 penalty matrices:
-    % every kernel and order 2.0.10 accepts on both quickstart grids, and
-    % Gaussian 0-2, C4 Matern 1-2 and PWL 0-1 on the extended LIB grid.
+    % DRT blocks (rows and columns 3:end) of the reference penalty matrices:
+    % every kernel and order the reference accepts on both quickstart grids,
+    % and Gaussian 0-2, C4 Matern 1-2 and PWL 0-1 on the extended LIB grid.
     sets = {};
     for grid = {'extended_window', 'reciprocal_frequency'}
         kernels = drt_capability_registry('gui_kernels');
         for kernel = kernels(:).'
-            % 2.0.10 rejects order 2 for the C0 cusp and for PWL
+            % the reference rejects order 2 for the C0 cusp and for PWL
             top = 2 - any(strcmp(kernel{1}, {'C0 Matern', 'Piecewise linear'}));
             for order = 0:top
                 sets(end+1, :) = {'quickstart', grid{1}, kernel{1}, order}; %#ok<AGROW> one entry per case, few cases
@@ -236,7 +237,7 @@ end
 
 function c = drt_fields(c, r, tau_fine)
     % The PWL hat interpolant is zero outside the basis support, where
-    % 2.0.10 refuses to evaluate it.
+    % the reference refuses to evaluate it.
     inside = true(size(tau_fine));
     if strcmp(r.rbf_type, 'Piecewise linear')
         inside = tau_fine >= r.tau_basis(1) & tau_fine <= r.tau_basis(end);
@@ -314,7 +315,7 @@ function r = attach_bayes(r, bayes)
 end
 
 function b = attach_bht(b)
-    % As the 2.0.10 GUI does: map both BHT profiles to one reporting grid.
+    % As the reference GUI does: map both BHT profiles to one reporting grid.
     coefficients = [b.gamma_coefficients_re(:), b.gamma_coefficients_im(:)];
     [tau_eval, b.reporting_grid] = make_fine_frequency_grid(b.tau_basis, ...
         b.epsilon, b.rbf_type, coefficients);

@@ -50,10 +50,8 @@ by the DRTtools repository owner, who on 10 August 2026 authorized
 redistribution of this exact file with DRTtools. This authorization is separate
 from the software license; see `THIRD_PARTY_NOTICES.md`.
 
-## Samples from DRTtools 1.x
+## Other samples
 
 `LIB_data_2.txt`, `zarc_data.txt`, `negami_data.txt`, `data_LIB.csv`,
-`data_ZARC.csv` and `LIB_data.mat` are the sample files of DRTtools 1.x,
-restored unchanged at the repository owner's direction on 15 November 2026.
-`LIB_data.mat` is the 1.x file `mat file/data_1.mat`; the 1.x file
-`data_2.mat` held the same data and is not repeated.
+`data_ZARC.csv` and `LIB_data.mat` are the sample files of the DRTtools
+distribution. `LIB_data.mat` holds the `LIB_data.txt` spectrum.

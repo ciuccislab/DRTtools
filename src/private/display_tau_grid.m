@@ -28,7 +28,7 @@ function x_pad = kernel_half_width(rbf_type)
     end
     switch kernel.name
         case {'Gaussian', 'Piecewise linear'}
-            x_pad = 3;   % phi(3) = exp(-9) for the Gaussian; 2.1.1 parity
+            x_pad = 3;   % phi(3) = exp(-9) for the Gaussian
         otherwise
             if isfinite(kernel.tail_bound)
                 x_pad = fzero(@(x) kernel.phi(x) - exp(-9), [0, kernel.tail_bound]);

@@ -3,7 +3,7 @@ function tau = boundary20_extended_nodes(freq, decades)
 %   TAU = BOUNDARY20_EXTENDED_NODES(FREQ, DECADES) returns the nodes 1./FREQ,
 %   sorted increasing, with nodes appended at the mean log spacing of those
 %   nodes, round(DECADES*log(10)/step) of them on each side. With DECADES =
-%   1.5 this is the ext15 grid of the Boundary-20 review (Yuhao's pairing:
+%   1.5 this is the ext15 grid of the Boundary-20 study (the study's pairing:
 %   only the support changes, the shape factor epsilon of the fit does not).
 %   Passed to FIT_DRT as an explicit tau_grid.
 

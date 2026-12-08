@@ -1,7 +1,5 @@
 function tests = test_import
 %TEST_IMPORT Tests for read_eis_file, validate_eis and discard_inductive_rows.
-%   Ported from the 2.0.10 tests test_read_eis_file, test_validate_eis and
-%   test_inductance_filter (numerical checks only).
     tests = functiontests(localfunctions);
 end
 
@@ -402,8 +400,8 @@ end
 %% Columns found by name
 
 function testColumnsAreReadByName(testCase)
-    % the 2.1.1 reader took the first three columns: Z' and Z'' swapped,
-    % |Z| and the phase read as Z' and Z'', the pandas index read as frequency
+    % the columns are found by their names: Z' and Z'' in either order,
+    % |Z| and the phase beside them, a pandas index before the frequency
     [f, Z] = read_eis_file(fullfile(testCase.TestData.root, 'import file samples', ...
         'csv files', 'quickstart_two_rc.csv'));
     cases = {
@@ -464,7 +462,8 @@ end
 
 
 function testSamplesAndExportReadTheFirstThreeColumns(testCase)
-    % every bundled text sample and a fitted-EIS export read as before
+    % every bundled text sample and a fitted-EIS export read their first
+    % three columns
     folder = fullfile(testCase.TestData.root, 'import file samples');
     files = [dir(fullfile(folder, '**', '*.txt')); dir(fullfile(folder, '**', '*.csv'))];
     for k = 1:numel(files)
@@ -524,9 +523,10 @@ end
 
 
 function testMatVectorsOfAnyClassAreReadExactly(testCase)
-    % concatenating before converting gave all three vectors the class of
-    % one: an int32 freq rounded Z to whole ohms, a uint32 freq clipped the
-    % negative Z'' to 0, a single vector rounded the other two to single
+    % each vector is converted to double before they are joined, so one
+    % class does not act on the others: an int32 freq does not round Z to
+    % whole ohms, a uint32 freq does not clip the negative Z'' to 0, a
+    % single vector does not round the other two to single
     f = [10000 5000 2000 1000 500 200 100 50 20 10 5 2 1].';
     Zs = 0.005 + 0.020./(1 + 1i*2*pi*f*0.002);
     filename = fullfile(testCase.TestData.dir, 'classes.mat');
@@ -565,7 +565,7 @@ end
 %% Distributed samples
 
 function testSamplesMatchReferenceImport(testCase)
-    % 2.0.10 read_eis_file + validate_eis output, stored in the goldens
+    % read_eis_file + validate_eis output matches the goldens
     golden = load(fullfile(testCase.TestData.root, 'tests', 'golden', 'datasets.mat'));
     samples = {'lib', fullfile('text files', 'LIB_data.txt'); ...
         'quickstart', fullfile('synthetic', 'quickstart_two_rc.csv')};
@@ -650,7 +650,7 @@ end
 
 
 function testSourceFileIsNotModified(testCase)
-    % the legacy GUI rewrote .txt files in place (", " -> ".")
+    % the file is only read: a .txt file with ", " is not rewritten
     raw = sprintf('# comment\n1000.0, 10.5, -0.25\n100.0, 11.75, -1.5\n10.0, 12.0, -2.25\n');
     filename = writeFile(testCase, '.txt', raw);
     before = dir(filename);
@@ -667,8 +667,8 @@ end
 %% Impedance units
 
 function testMismatchedImpedanceUnitsAreRefused(testCase)
-    % Reviewer file B: Z' in milliohm, Z'' in ohm. 2.1.1 read it as
-    % 15000 - 10i at 1.59 Hz without a message (R_inf 5195 instead of 5).
+    % File B: Z' in milliohm, Z'' in ohm. Read as one unit it would give
+    % 15000 - 10i at 1.59 Hz (R_inf 5195 instead of 5); it is refused.
     fixtures = fullfile(testCase.TestData.root, 'tests', 'fixtures');
     verifyError(testCase, @() read_eis_file(fullfile(fixtures, 'B_RC_mOhm_Ohm.csv')), ...
         'DRTtools:ImpedanceUnitMismatch');
@@ -748,9 +748,9 @@ function testUnitThatIsNotOfImpedanceIsRefused(testCase)
 end
 
 
-function testMilliohmCopyOfTheReviewerFileGivesTheSameDrt(testCase)
-    % The mOhm/mOhm control of the reviewer: A written in milliohm is
-    % converted on reading and gives A's spectrum and DRT.
+function testMilliohmCopyGivesTheSameDrt(testCase)
+    % The mOhm/mOhm control: file A written in milliohm is converted on
+    % reading and gives A's spectrum and DRT.
     fixtures = fullfile(testCase.TestData.root, 'tests', 'fixtures');
     [f, Z] = read_eis_file(fullfile(fixtures, 'A_RC_Ohm_Ohm.csv'));
     raw = sprintf('freq / Hz,Zreal (mOhm),Zimag (mOhm)\n');
@@ -767,10 +767,9 @@ end
 
 
 function testMismatchMessageGivesTheConversionFactor(testCase)
-    % The verification report of 28 November 2026: the message of 2.1.3
-    % offered "remove the units from the header", which leaves Z' of file B
-    % 1000 times too large. The message now gives the factor between the
-    % two units, says which column to multiply, and offers no removal.
+    % The message gives the factor between the two units, says which
+    % column to multiply, and does not offer to remove the units from the
+    % header, which would leave Z' of file B 1000 times too large.
     fixtures = fullfile(testCase.TestData.root, 'tests', 'fixtures');
     ohm = char(937);
     message = caught(@() read_eis_file(fullfile(fixtures, 'B_RC_mOhm_Ohm.csv'))).message;
@@ -817,8 +816,8 @@ end
 
 function testUnsupportedUnitMessageOffersNoRemoval(testCase)
     % "milliohm" is not a unit DRTtools reads; deleting it would read the
-    % values as ohm, 1000 times too large. The message says so instead of
-    % offering it.
+    % values as ohm, 1000 times too large. The message says so and does not
+    % offer it.
     rows = sprintf('1000,10.5,-0.25\n100,11.75,-1.5\n10,12,-2.25\n');
     filename = writeFile(testCase, '.csv', ['freq,Zreal (milliohm),Zimag (milliohm)' newline rows]);
     err = caught(@() read_eis_file(filename));
@@ -833,11 +832,10 @@ end
 
 
 function testPyDRTtoolsFittedExportsAreRead(testCase)
-    % The compatibility table of the verification report: DRTtools reads
-    % the native pyDRTtools fitted export (in ohm: the file names no unit,
-    % and the companion .metadata.json is not read) and the three-column
-    % exchange file with its unit.
-    fixtures = fullfile(testCase.TestData.root, 'tests', 'fixtures', 'verification_report');
+    % DRTtools reads the native pyDRTtools fitted export (in ohm: the file
+    % names no unit, and the companion .metadata.json is not read) and the
+    % three-column exchange file with its unit.
+    fixtures = fullfile(testCase.TestData.root, 'tests', 'fixtures', 'area_unit');
     raw = readmatrix(fullfile(fixtures, 'py_area.csv'), 'NumHeaderLines', 4);
     [f, Z, info] = read_eis_file(fullfile(fixtures, 'py_area.csv'));
     verifyEqual(testCase, [f, real(Z), imag(Z)], raw(:, 1:3), 'AbsTol', 0);
@@ -853,12 +851,12 @@ end
 
 
 function testDrtTableIsNotASpectrum(testCase)
-    % The pyDRTtools DRT export (key-value lines, then L,R,tau,gamma) was
-    % read with L, R and tau as frequency, Z' and Z'' (415 rows of one
-    % frequency). A column-name row that names every column with a DRT-table
-    % name only (L, R, tau, gamma, with or without units), one of them tau or
-    % gamma, is now refused.
-    fixtures = fullfile(testCase.TestData.root, 'tests', 'fixtures', 'verification_report');
+    % The pyDRTtools DRT export (key-value lines, then L,R,tau,gamma) is
+    % refused, not read with L, R and tau as frequency, Z' and Z'' (415 rows
+    % of one frequency). So is any column-name row that names every column
+    % with a DRT-table name only (L, R, tau, gamma, with or without units),
+    % one of them tau or gamma.
+    fixtures = fullfile(testCase.TestData.root, 'tests', 'fixtures', 'area_unit');
     file = fullfile(fixtures, 'py_drt_ohm.csv');
     err = caught(@() read_eis_file(file));
     verifyEqual(testCase, err.identifier, 'DRTtools:NotASpectrum');
@@ -878,11 +876,10 @@ function testDrtTableIsNotASpectrum(testCase)
         verifyError(testCase, @() read_eis_file(writeUtf8(testCase, raw)), ...
             'DRTtools:NotASpectrum', header{1});
     end
-    % read as before: a row that names a frequency, Z' or Z'', a title line
+    % read as spectra: a row that names a frequency, Z' or Z'', a title line
     % with another number of fields than the data have columns, and a
     % spectrum with a tau column beside names that DRTtools does not
-    % recognise (the audit of 1 December 2026: 2.1.5 before this fix
-    % refused these)
+    % recognise
     rows4 = strrep(rows, newline, [',1' newline]);
     for header = {'freq,Zre,Zim,tau', 'tau,Zreal,Zimag', 'tau measurement of cell 3', ...
             'a,b,c', 'Freq. (Hz),Re (Ohm),Im (Ohm),Tau (s)', ...
@@ -897,7 +894,7 @@ function testDrtTableIsNotASpectrum(testCase)
             [-0.25 -1.5 -2.25])].', header{1});
     end
     % a column x that is not a DRT name: not a DRT table, but its first
-    % column, read as the frequency, is in seconds, refused as before 2.1.5
+    % column, read as the frequency, is in seconds and is refused
     verifyError(testCase, @() readText(testCase, '.csv', ['tau (s),gamma (Ohm),x' ...
         newline rows]), 'DRTtools:UnsupportedFrequencyUnit');
 end
@@ -906,10 +903,9 @@ end
 %% validate_eis
 
 function testDuplicateFrequencyMessageIsShort(testCase)
-    % 415 rows of one frequency were listed in full. Up to 10 rows are
-    % listed; beyond, the first nine, the last and the count; when all rows
-    % share the frequency the message says that the column does not hold
-    % frequencies.
+    % Up to 10 rows are listed; beyond, the first nine, the last and the
+    % count; when all rows share the frequency the message says that the
+    % column does not hold frequencies.
     f = logspace(4, -1, 30).';
     Z = complex(1 + f.^0, -f./(1 + f.^2));
     err = caught(@() validate_eis([f; f(3); f(3)], [Z; Z(3); Z(3)]));
@@ -952,7 +948,7 @@ function testValidateRejectsNearDuplicateFrequency(testCase)
     catch err
         verifySubstring(testCase, err.message, 'at rows [10 11]');
     end
-    % 1e-10 apart is still two frequencies
+    % 1e-10 apart is two frequencies
     f(10) = f(11)*(1 + 1e-10);
     verifyEqual(testCase, numel(validate_eis(f, Z)), 31);
 end

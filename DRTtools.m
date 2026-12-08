@@ -358,14 +358,14 @@ function [handles, discarded, refused] = select_data(handles)
     handles.inductance_previous = get(handles.inductance, 'Value');
     % the export header records which data were fitted
     handles.import_info.discarded_inductive_rows = discarded;
-    % a lambda selected on other data no longer counts as selected
+    % a lambda selected on other data does not count as selected
     if isfield(handles, 'selected_with')
         handles = rmfield(handles, {'selected_with', 'last_selection'});
     end
 
 
 % Options of the public fit functions from the GUI controls. The popup
-% strings are the 2.0.10 option values, except for the penalty order
+% strings are the option values of fit_drt, except for the penalty order
 % ('1st-order' is '1st-order L2') and the inductance popup (only "Fitting
 % with Inductance" fits L).
 function opts = fit_options(handles)
@@ -805,7 +805,7 @@ function handles = store_setting(handles, field, value)
     end
 
 
-% A changed setting no longer describes the shown result: the result is
+% A changed setting does not describe the shown result: the result is
 % cleared, so it cannot be exported by mistake, and the status line says
 % so (no dialog). The tau-grid row follows the data and the basis width.
 function handles = settings_changed(handles)
@@ -1839,7 +1839,7 @@ function save_figure_file(~, ~, handles, filename)
     figure_copy = figure('Visible', 'off');
     closer = onCleanup(@() close(figure_copy));
     copyobj([ax, ax.Legend], figure_copy);
-    set_size_fig
+    set_print_size(figure_copy);
     % a saved .fig opens visible
     set(figure_copy, 'CreateFcn', 'set(gcbo, ''Visible'', ''on'')');
     try
@@ -1848,6 +1848,16 @@ function save_figure_file(~, ~, handles, filename)
         errordlg(sprintf('Could not export %s.\n\n%s', 'the DRT figure', err.message), 'Export Error');
     end
     clear closer
+
+
+% Page of the saved DRT figure: 49.5 cm x 38.5 cm with no margins (larger
+% than A3); on screen the figure is half that size, with the same aspect.
+function set_print_size(fig)
+
+    page = 1.1*[45, 35];
+    set(fig, 'Units', 'centimeters', 'Position', [0, 0, page/2], ...
+        'PaperUnits', 'centimeters', 'PaperSize', page, ...
+        'PaperPosition', [0, 0, page], 'PaperOrientation', 'portrait');
 
 
 % Short, noun-first names for the settings labels and cards. The .fig keeps

@@ -1,5 +1,5 @@
 % DRTtools
-% Version 2.1.6 (02-Dec-2026)
+% Version 2.2.1 (07-Dec-2026)
 %
 % Setup
 %   setup_drttools             - Add DRTtools to the path and check requirements.
@@ -7,7 +7,6 @@
 %
 % Application
 %   DRTtools       - Graphical user interface.
-%   set_size_fig   - Page size of a figure saved from the GUI (script).
 %
 % Data import
 %   read_eis_file          - Read an EIS spectrum from a text or MAT file.

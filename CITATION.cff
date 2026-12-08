@@ -5,8 +5,8 @@ message: >-
   README.md when using those capabilities.
 title: DRTtools
 type: software
-version: 2.1.6
-date-released: 2026-12-02
+version: 2.2.1
+date-released: 2026-12-07
 authors:
   - family-names: Wan
     given-names: Ting Hei

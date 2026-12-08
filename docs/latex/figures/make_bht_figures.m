@@ -28,32 +28,7 @@ fprintf('Maximum |standardized residual|, real/imaginary: %.8g %.8g\n', ...
 disp(bht.out_scores)
 
 function make_all_plots(b, folder)
-    blue = [0, .42, .76]; orange = [.85, .37, .01];
-    % Both complete BHT means are retained; grey regions lie outside the
-    % measured characteristic-time window and are not omitted from the plot.
-    fig = new_figure(15.5, 8.5);
-    ax = axes(fig, 'Position', [.12 .22 .84 .71]); hold(ax,'on');
-    set(ax,'XScale','log');
-    tau = b.tau_fine;
-    y = [b.gamma_fine_re; b.gamma_fine_im];
-    pad = .08*(max(y)-min(y)); lim = [min(y)-pad, max(y)+pad];
-    window = [1/(2*pi*max(b.freq)), 1/(2*pi*min(b.freq))];
-    fill(ax,[tau(1) window(1) window(1) tau(1)], ...
-        lim([1 1 2 2]), [.93 .93 .93], 'EdgeColor','none','HandleVisibility','off');
-    fill(ax,[window(2) tau(end) tau(end) window(2)], ...
-        lim([1 1 2 2]), [.93 .93 .93], 'EdgeColor','none','HandleVisibility','off');
-    plot(ax,tau,b.gamma_fine_re,'-','Color',blue,'LineWidth',1.6);
-    plot(ax,tau,b.gamma_fine_im,'-','Color',orange,'LineWidth',1.6);
-    yline(ax,0,'-','Color',[.5 .5 .5],'LineWidth',.7,'HandleVisibility','off');
-    xline(ax,window(1),'--','Color',[.5 .5 .5],'HandleVisibility','off');
-    xline(ax,window(2),'--','Color',[.5 .5 .5],'HandleVisibility','off');
-    xlim(ax,[tau(1),tau(end)]); ylim(ax,lim);
-    xlabel(ax,'\tau / s'); ylabel(ax,'\gamma(ln \tau) / \Omega');
-    lg=legend(ax,{'From Z\prime','From Z\prime\prime'},'Location','northwest');
-    set(lg,'Box','off','FontName','Helvetica','FontSize',10);
-    style(ax,11,12);
-    save_pdf(fig,fullfile(folder,'bht_drt.pdf'),15.5,8.5);
-
+    blue = [0, .42, .76];
     % Direct comparison with both measured impedance components.
     fig = new_figure(15.5,8.5);
     for part = 1:2

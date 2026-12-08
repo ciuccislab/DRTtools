@@ -31,7 +31,7 @@
   "inductance": 2.0014342606255965e-05,
   "lambda": 0.001,
   "method": "simple",
-  "package_version": "2.4.3",
+  "package_version": "2.5.0",
   "resistance": 6.900299619082727,
   "run_options": {
     "adaptive_lambda_interval": false,
