@@ -1,0 +1,33 @@
+% Full-window settings reference. Requires graphicx, TikZ and accent/ink.
+% The badge sequence follows the nine rows from top to bottom.
+\begin{tikzpicture}[
+  gui badge/.style={circle,draw=accent,fill=white,line width=.7pt,
+    minimum size=4.5mm,inner sep=0pt,font=\sffamily\bfseries\fontsize{10}{10}\selectfont,
+    text=ink},
+  gui frame/.style={draw=accent,line width=.65pt,rounded corners=.5mm},
+  gui leader/.style={draw=accent,line width=.7pt}
+]
+\node[anchor=south west,inner sep=0pt] (gui) at (0,0)
+  {\includegraphics[width=.90\linewidth]{figures/faithful/gui.png}};
+\begin{scope}[x={(gui.south east)},y={(gui.north west)}]
+  % Each rectangle encloses the complete label/control row, without covering it.
+  \foreach \letter/\bottom/\top in {
+    A/.9149/.9473,
+    B/.8790/.9115,
+    C/.8432/.8756,
+    D/.8073/.8398,
+    E/.7714/.8039,
+    F/.7356/.7680,
+    G/.6997/.7322,
+    H/.6638/.6963,
+    I/.6280/.6604}
+  {
+    \pgfmathsetmacro{\mid}{(\bottom+\top)/2}
+    \draw[gui frame] (.0185,\bottom) rectangle (.3157,\top);
+    \draw[gui leader] (-.034,\mid) -- (.0185,\mid);
+    \node[gui badge] at (-.034,\mid) {\letter};
+  }
+% Reserve equal margins so both full windows have the same alignment.
+  \path[use as bounding box] (-.055,0) rectangle (1.055,1);
+\end{scope}
+\end{tikzpicture}

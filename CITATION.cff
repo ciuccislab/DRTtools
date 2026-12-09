@@ -1,0 +1,56 @@
+cff-version: 1.2.0
+message: >-
+  If you use DRTtools, please cite the software and the preferred article
+  below. Cite the additional Bayesian or Hilbert-transform articles listed in
+  README.md when using those capabilities.
+title: DRTtools
+type: software
+version: 2.2.1
+date-released: 2026-12-07
+authors:
+  - family-names: Wan
+    given-names: Ting Hei
+  - family-names: Saccoccio
+    given-names: Mattia
+  - family-names: Chen
+    given-names: Changyong
+  - family-names: Ciucci
+    given-names: Francesco
+    email: francesco.ciucci@uni-bayreuth.de
+    orcid: https://orcid.org/0000-0003-0614-5537
+license: MIT
+repository-code: https://github.com/ciuccislab/DRTtools
+abstract: >-
+  MATLAB toolbox and GUI for the distribution of relaxation times (DRT) of
+  electrochemical impedance spectroscopy data: nonnegative regularized DRT
+  fits with cross-validated regularization, Bayesian credible bands by exact
+  Hamiltonian Monte Carlo, the Bayesian Hilbert transform with quality
+  scores, and Gaussian peak deconvolution.
+keywords:
+  - electrochemical impedance spectroscopy
+  - distribution of relaxation times
+  - Tikhonov regularization
+  - Bayesian inference
+  - Hilbert transform
+  - MATLAB
+preferred-citation:
+  type: article
+  title: >-
+    Influence of the discretization methods on the distribution of relaxation
+    times deconvolution: implementing radial basis functions with DRTtools
+  authors:
+    - family-names: Wan
+      given-names: Ting Hei
+    - family-names: Saccoccio
+      given-names: Mattia
+    - family-names: Chen
+      given-names: Chi
+    - family-names: Ciucci
+      given-names: Francesco
+      orcid: https://orcid.org/0000-0003-0614-5537
+  journal: Electrochimica Acta
+  volume: 184
+  start: 483
+  end: 499
+  year: 2015
+  doi: 10.1016/j.electacta.2015.09.097

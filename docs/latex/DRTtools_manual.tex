@@ -1,0 +1,1234 @@
+\documentclass[11pt,a4paper,parskip=half-,headings=normal]{scrartcl}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newpxtext,newpxmath}
+\usepackage[scaled=.93]{sourcesans}
+\usepackage[scaled=.88]{inconsolata}
+\usepackage[final]{microtype}
+\usepackage[left=26mm,right=25mm,top=25mm,bottom=25mm,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array}
+\usepackage{tikz,pdflscape}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{amsmath,mathtools}
+\usepackage{xcolor}
+\usepackage{scrlayer-scrpage}
+\usepackage{caption,subcaption}
+\usepackage{placeins,needspace}
+\usepackage{listings}
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+\usepackage{bookmark}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\definecolor{ink}{HTML}{172B3A}
+\definecolor{accent}{HTML}{006D8F}
+\definecolor{muted}{HTML}{546979}
+\definecolor{rulecolor}{HTML}{CCD9E0}
+\setkomafont{disposition}{\sffamily\bfseries\color{ink}}
+\setkomafont{pageheadfoot}{\sffamily\small\color{muted}}
+\setkomafont{pagenumber}{\sffamily\small\bfseries\color{ink}}
+\clearpairofpagestyles
+\ihead{DRTtools Documentation}
+\ohead{Version 2.2.1}
+\ifoot*{Documentation}
+\ofoot*{\pagemark}
+\automark{section}
+\KOMAoptions{headsepline=.4pt}
+\pagestyle{scrheadings}
+\hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
+ pdftitle={DRTtools Documentation - Version 2.2.1},
+ pdfauthor={Ting Hei Wan and Francesco Ciucci},
+ pdfsubject={User manual for DRTtools 2.2.1},bookmarksnumbered=true}
+\captionsetup{font=small,labelfont={sf,bf},labelsep=period,skip=7pt}
+\captionsetup[subfigure]{font=small,labelfont=sf,labelformat=simple,labelsep=colon}
+\renewcommand{\thesubfigure}{\Alph{subfigure}}
+\setcounter{tocdepth}{2}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\ui}[1]{\textsf{#1}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\Rinf}{R_{\infty}}
+\newcommand{\plotfigure}[4]{%
+ \begin{figure}[htbp]\centering
+ \includegraphics[width=#1]{figures/faithful/#2}
+ \caption{#3}\label{#4}\end{figure}}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,
+ showstringspaces=false,breaklines=true,frame=single,framesep=6pt,
+ rulecolor=\color{rulecolor},aboveskip=9pt,belowskip=9pt}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}\thispdfpagelabel{Cover}
+\vspace*{36mm}
+{\sffamily\bfseries\color{ink}\fontsize{34}{41}\selectfont DRTtools Documentation\par}
+\vspace{8mm}
+{\sffamily\Large\color{accent}Version 2.2.1\par}
+\vspace{21mm}
+{\Large Ting Hei Wan\par}
+\medskip
+{\Large Francesco Ciucci\par}
+\vspace{12mm}
+{2 December 2026\par}
+\vfill
+\textcolor{rulecolor}{\rule{\textwidth}{.6pt}}\par
+{\small User manual for DRTtools 2.2.1.\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction}\label{sec:intro}
+DRTtools is a MATLAB GUI for the analysis of electrochemical impedance
+spectroscopy (EIS) data using the distribution of relaxation time (DRT)
+method. The computation of the DRT is based on Bayesian ridge regression
+(also known as Tikhonov regularization). The DRT is discretized using
+piecewise linear or radial basis functions (RBFs). A snapshot of the
+DRTtools GUI is shown in Figure~\ref{fig:gui}; Figure~\ref{fig:settings}
+identifies the settings. The simple and Bayesian examples use the bundled
+synthetic two-RC sample.
+
+
+
+To launch DRTtools, users should run \code{setup_drttools} and then
+\code{DRTtools} in MATLAB R2026a or later. In addition, users should note
+that the Optimization Toolbox is needed for the Hilbert transform and the
+peak fit (\code{fminunc} and \code{fmincon}). \code{setup_drttools} checks
+that the toolbox is licensed and that \code{optimoptions}, \code{fminunc}
+and \code{fmincon} are found, and otherwise stops with
+\code{DRTtools:MissingToolbox}, whose message says whether the toolbox is
+not licensed or licensed but not installed and names the missing functions.
+Without the toolbox the window opens all the same: the status line says that
+the BHT and peak fits cannot run, the simple and Bayesian fits work, and the
+\ui{Hilbert Transform} and \ui{Peak Fit} buttons show the message. The window
+title gives the version, read from the \code{VERSION} file (\ui{DRTtools
+2.2.1}). The settings column is 9.9~cm wide, or as wide as its longest menu
+entry needs in the fonts of the machine; the start-up window is wider by the
+same amount. The window can be resized and maximized, also during a run: the
+settings column keeps its width and stays at the top left, the view tabs and
+the plot take the rest of the window, and fonts and controls keep their size.
+The window opens at its smallest size. Calling \code{DRTtools} again while
+the window is open only brings it to the front; the data, the result and the
+settings stay as they are, and a run that is busy goes on.
+
+When results generated by DRTtools are used in journal/conference articles,
+users should cite the DRTtools papers~\cite{wan2015,wang2025drttools}.
+If the credibility interval function is used, users should also cite
+Ciucci and Chen~\cite{ciucci2015} and Effat and Ciucci~\cite{effat2017}.
+For the Hilbert Transform and its scores, cite Liu, Wan and
+Ciucci~\cite{liu2020bht}. The Gaussian-process Hilbert transform is a related
+consistency method~\cite{ciucci2020gpht}.
+
+Reviews discuss the foundations, numerical methods and uses of DRT
+analysis~\cite{ciucci2019,plank2024review,maradesa2024review,wang2025highlight,wang2026foundations,py2026timescales}.
+Related work treats diffusion-time and capacitive-time
+distributions~\cite{quattrocchi2019,py2024dct}, the distribution-theory
+formulation~\cite{py2026distribution}, and inversion of time-domain or joint
+time--frequency data~\cite{py2025fft,liu2026joint}.
+DRT applications include charging in lithium--oxygen
+batteries~\cite{chen2023charging} and water-management diagnosis in anion
+exchange membrane fuel cells~\cite{huang2025water}.
+The full references are listed in Section~\ref{sec:refs}.
+Other codes from the group are available at
+\url{https://github.com/ciuccislab}.
+
+\input{figures/gui-guide.tex}
+\FloatBarrier
+
+\section{General Settings}\label{sec:settings}
+In the general setting panel, users can import EIS data and select their
+preferences for the computation of the DRT (Figure~\ref{fig:settings}). The
+basic options include the sign convention of the imported imaginary part,
+the discretization method, the inclusion of an
+inductor, the selection of a specific part of the spectrum, the
+regularization parameter, and the number of samples for the Bayesian run.
+
+
+\subsection{Importing Data}\label{sec:import}
+Data can be imported to DRTtools from \code{.mat}, \code{.csv}, or
+\code{.txt} files. Click \ui{Data File > Import} (Figure~\ref{fig:settings}, A) to import the
+data file. Upon clicking the import button, the file management panel will
+open, allowing users to navigate their files/folders. The \code{.csv} and
+\code{.txt} file to be imported holds the frequencies, the real part and the
+imaginary part of the EIS data in columns. Comment lines are accepted. If
+the last line before the data that is not a comment names the columns, they
+are found by name, in any order and among other columns: the frequency as
+\code{freq}, \code{frequency}, \code{f}, \code{omega} or
+\code{angular_frequency}, the real part as, e.g., \code{real},
+\texttt{Z\textquotesingle}, \code{Zre}, \code{Z_real} or \code{Re(Z)}, and
+the imaginary part as, e.g., \code{imag},
+\texttt{Z\textquotesingle\textquotesingle}, \code{Zim}, \code{Z_imag} or
+\code{Im(Z)}; case, quotes, a trailing unit such as \code{(Hz)} or
+\code{[Ohm]} and a leading minus sign do not matter. The full list of names
+is given by \code{help read_eis_file}. Otherwise, from left to right, the
+first column corresponds to frequencies, the second to the real part and
+the third to the imaginary part, and further columns are ignored; a
+recognized name that contradicts this order (e.g.\ a header
+\code{Zre, freq, X}) stops the import with an error. Figure~\ref{fig:input}
+shows examples of \code{.csv} and \code{.txt} files.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{.47\textwidth}
+\centering\includegraphics[width=.83\linewidth]{figures/faithful/input_csv.png}
+\caption{\code{.csv}}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{.47\textwidth}
+\centering\includegraphics[width=\linewidth]{figures/faithful/input_txt.png}
+\caption{\code{.txt}}
+\end{subfigure}
+\caption{Sample \code{.csv} and \code{.txt} files that can be imported.}
+\label{fig:input}
+\end{figure}
+
+The decimal mark for the imported \code{.txt} file can either be a dot or a
+comma, provided that a comma is not also the column delimiter. If users wish
+to import a \code{.mat} file, the data should be saved as three separate
+vectors, \code{freq} (frequency data), \code{Z_prime} (real part of the EIS
+data), and \code{Z_double_prime} (imaginary part of the EIS data). Row and
+column vectors are both accepted. The folder \code{import file samples}
+contains examples of all three formats: battery, ZARC and Havriliak--Negami
+spectra as \code{.txt}, \code{.csv} and \code{.mat} files, listed in
+\code{SAMPLE\_DATA.md}.
+
+Frequencies may be supplied in any order; DRTtools sorts them in descending
+order. At least ten distinct, positive frequencies are required. The input
+conventions default to Hz and signed $Z''$; recognized unit and sign
+keywords in the header and comment lines are converted on import. The
+frequency may be given in Hz or as an angular frequency in rad/s; any other
+unit is refused. In the row of column names only the frequency column names
+the unit: \code{f / Hz}, \code{Frequency (Hz)} or \code{freq_Hz} is Hz, and
+\code{omega / rad s^-1}, \code{angular frequency (rad/s)} or the name
+\code{omega} alone is rad/s, whereas a frequency column in \code{kHz},
+\code{mHz}, \code{MHz} or \code{1/s} stops the import with an error; convert
+such a column to Hz first. The units of the impedance columns, such as
+\code{Omega} in \texttt{Z\textquotesingle\ / Omega}, do not name the
+frequency unit. As in pyDRTtools, they are read as the ohm with an
+optional SI prefix and an optional area (\code{cm^2}, \code{mm^2},
+\code{m^2}), and a prefixed unit is converted on import: \code{mOhm} values
+are divided by 1000, and \code{mOhm cm^2} becomes \code{Ohm cm^2}. A file
+whose $Z'$ and $Z''$ columns name different units, such as
+\code{Zreal (mOhm)} and \code{Zimag (Ohm)}, is refused
+(\code{DRTtools:ImpedanceUnitMismatch}); the message gives the factor
+between the two units ($1\,\mathrm{m}\Omega = 0.001\,\Omega$) and says which
+column to multiply by it. Deleting the unit labels alone is no remedy: it
+leaves $Z'$ 1000 times too large. A unit that is not one of impedance is
+refused as well (\code{DRTtools:UnsupportedImpedanceUnit}). The status line
+reports a conversion, and \code{info.impedance_unit} and
+\code{info.impedance_unit_source} give the unit of the values and that of
+the file. A DRTtools export is read in the unit of its
+\texttt{\# impedance\_unit:} line, in which its values are written; its
+column names end in \code{_ohm} whatever that unit is (Section~\ref{sec:exporteis}).
+The GUI shows an area-specific unit in the axis labels, the
+densities of the \ui{DRT Type} menu and the $\Rinf$ notes of the status
+line, and the import status says, for example, ``Impedance in
+$\Omega\,\mathrm{cm}^2$ (export columns keep the names \_ohm).''
+A file whose columns are named L, R, $\tau$ or $\gamma$ only, such as
+the DRT export of pyDRTtools (columns \code{L,R,tau,gamma}), is not a
+spectrum and is refused (\code{DRTtools:NotASpectrum}); a spectrum with a
+$\tau$ column beside its frequency, $Z'$ and $Z''$ columns is read. In comment lines, \code{Hz}, \code{hertz},
+\code{rad/s} and \code{angular frequency} name the unit
+(\texttt{\# frequency unit: rad/s}). A minus sign before the name of the
+imaginary column (\texttt{-Z\textquotesingle\textquotesingle}, \code{-Im(Z)}, \code{-Z_imag}, \code{-Zim},
+\code{-imag}, \code{minus_Z_imag}) says that the column stores $-Z''$. $Z'$
+with one prime names the real part, and $Z''$ may be written with two
+apostrophes, a double quote or the double-prime character, so a header
+\texttt{freq\_Hz, Z\textquotesingle, -Z\textquotesingle\textquotesingle} reads as $-Z''$. Without a minus sign,
+\code{Z_imag}, \code{Zim} and \code{imag} name no convention, and the hyphen
+in \code{Z-imag} is not a minus sign.
+
+The \ui{Imaginary Column} menu, the row below \ui{Data File}
+(Figure~\ref{fig:settings}), says how the third column is signed.
+\ui{Auto (from header)}, the default, takes the convention from the header
+or the MAT variable and reads signed $Z''$ when the file names none;
+\ui{Z\textquotesingle\textquotesingle\ (signed)} reads $Z''$ as measured,
+negative for capacitive data; and \ui{-Z\textquotesingle\textquotesingle\
+(positive Nyquist convention)} reads $-Z''$, positive for capacitive data.
+A file without a header that stores $-Z''$ is read by \ui{Auto} with the
+wrong sign (the Nyquist arc lies below the axis) and needs the third entry.
+The entry may be chosen before or after the import: a new choice imports the
+loaded file again and, as any import, clears the result. An entry that
+contradicts the header opens the \ui{Import Error} dialog, and the menu, the
+data and the result stay as they were. The convention used is written to the
+export header.
+
+After importing, the EIS data will be plotted in a
+complex plot, as shown in Figure~\ref{fig:raw}.
+
+\plotfigure{.76\textwidth}{raw_nyquist.pdf}{The Nyquist plot of the imported EIS data.}{fig:raw}
+
+\subsection{Discretization}\label{sec:discretization}
+Users can choose a suitable discretization method using the scroll-down
+menu (Figure~\ref{fig:settings}, D). The available methods include piecewise linear and RBF discretizations.
+For the piecewise linear discretization,
+\begin{equation}\label{eq:hat}
+\phi_m(\tau)=
+\begin{cases}
+\displaystyle\frac{\ln\tau-\ln\tau_{m-1}}{\ln\tau_m-\ln\tau_{m-1}},
+ & \tau_{m-1}<\tau\leq\tau_m,\\[7pt]
+\displaystyle\frac{\ln\tau_{m+1}-\ln\tau}{\ln\tau_{m+1}-\ln\tau_m},
+ & \tau_m<\tau\leq\tau_{m+1},\\[7pt]
+0, & \text{otherwise},
+\end{cases}
+\end{equation}
+where $\tau_m$ is the relaxation time of the $m$th collocation point.
+At an endpoint, only the adjacent branch is used; the hat equals one at its
+own node.
+
+For RBF discretization, users can choose among Gaussian, C0 Mat\'ern,
+C2 Mat\'ern, C4 Mat\'ern, C6 Mat\'ern, and inverse quadratic functions. The
+available RBFs are listed in Table~\ref{tab:rbf}. Cauchy and inverse quadric
+functions are not offered because their real-part integrals diverge.
+
+\begin{table}[htbp]\centering
+\caption{RBFs used by DRTtools, where $x=|\ln\tau-\ln\tau_m|$ and $\mu$ is
+the shape factor of the RBFs. The Gaussian function is set as the default
+discretization function.}\label{tab:rbf}
+\begin{tabularx}{.9\textwidth}{@{}P{35mm}Y@{}}
+\toprule Function & $\phi_\mu(x)$\\\midrule
+Gaussian & $\exp[-(\mu x)^2]$\\
+C0 Mat\'ern & $\exp(-|\mu x|)$\\
+C2 Mat\'ern & $\exp(-|\mu x|)(1+|\mu x|)$\\
+C4 Mat\'ern & $\exp(-|\mu x|)(1+|\mu x|+\tfrac13|\mu x|^2)$\\
+C6 Mat\'ern & $\exp(-|\mu x|)(1+|\mu x|+\tfrac25|\mu x|^2+\tfrac1{15}|\mu x|^3)$\\
+Inverse Quadratic & $1/[1+(\mu x)^2]$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Data Used}\label{sec:dataused}
+Use \ui{Fitted Data} (Figure~\ref{fig:settings}, E) to fit the real part
+(\ui{Re Data}), imaginary part (\ui{Im Data}) or both
+(\ui{Combined Re-Im Data}). The combined fit is the default.
+The Ohmic resistance
+is not fitted with imaginary-only data, and inductance is not fitted with
+real-only data.
+
+
+\subsection{Inductance}\label{sec:inductance}
+The \ui{Inductance} menu (Figure~\ref{fig:settings}, F) gives three options
+for treating the inductive features:
+1) fitting without inductance; 2) fitting with inductance; and 3) discarding
+the contiguous run of positive-imaginary data at the high-frequency end.
+
+
+The first option, \ui{Fitting w/o Inductance}, corresponds to using the
+following DRT model:
+\begin{equation}\label{eq:noL}
+Z_{\mathrm{DRT}}=\Rinf+
+\int_{-\infty}^{\infty}\frac{\gamma(\ln\tau)}{1+\ii 2\pi f\tau}\,\dd\ln\tau,
+\end{equation}
+where $\Rinf$ is the Ohmic resistance, and $\gamma(\ln\tau)$, the DRT, is a
+suitable function that describes the time relaxation characteristics of the
+electrochemical system studied.
+
+The second option, \ui{Fitting with Inductance}, corresponds to fitting the
+EIS data with an inductive element as well. In other words, we fit the EIS
+data with the following model:
+\begin{equation}\label{eq:withL}
+Z_{\mathrm{DRT}}=\Rinf+\ii 2\pi fL+
+\int_{-\infty}^{\infty}\frac{\gamma(\ln\tau)}{1+\ii 2\pi f\tau}\,\dd\ln\tau,
+\end{equation}
+where the additional term compared to Eq.~\eqref{eq:noL}, $\ii 2\pi fL$,
+denotes the contribution of an inductance $L$.
+
+Moreover, users can discard the contiguous high-frequency run with positive
+imaginary part using the third option, \ui{Discard Inductive Data}. Other
+positive-imaginary points are retained. At least ten points must remain;
+otherwise the discard is refused with a dialog, the menu goes back to its
+previous option, and the data and the shown result stay. The status line
+gives the number of points in use and of the discarded rows, and a
+\ui{Peak Count} that the remaining points do not allow is lowered to their
+maximum (Section~\ref{sec:peaks}).
+
+\subsection{Regularization Derivative}\label{sec:derivative}
+The \ui{Derivative Order} menu (Figure~\ref{fig:settings}, G) sets the
+order of the derivative used in the penalty. If the
+\ui{1st-order} option is chosen, the squared norm of the first-order
+derivative of $\gamma(\ln\tau)$, $\|\dd\gamma/\dd\ln\tau\|_2^2$, is used as
+the penalty. If the \ui{2nd-order} option is chosen, the squared norm of the
+second-order derivative, $\|\dd^2\gamma/\dd(\ln\tau)^2\|_2^2$, is used.
+The \ui{0th-order} option penalizes $\|\gamma\|_2^2$. C0 Mat\'ern permits
+zeroth and first order only. For piecewise linear discretization, second
+order uses a scaled discrete slope-jump penalty.
+
+
+\subsection{Regularization Parameter}\label{sec:lambda}
+The regularization parameter value can be selected using DRTtools as shown
+in Figure~\ref{fig:settings}, H. Generally, the higher $\lambda$ is, the smoother
+DRT profile will be. Conversely, the smaller $\lambda$ is, the stronger the
+oscillation on the recovered DRT will be. The default value is $10^{-3}$.
+This field, like the other number fields of the window (\ui{Shape Value},
+\ui{Bayesian Samples}, \ui{Peak Count} and the \ui{Custom range} fields),
+takes only a plain decimal number such as 0.001, 1e-3 or .5. Text with a
+comma, complex text such as 2+1i, hexadecimal text such as 0x10, inf and nan
+are refused with a dialog, and the previous text and value are restored. A
+field filled by the program shows a rounded value (e.g.\ $\lambda$ after an
+automatic selection); while that text is unchanged it stands for the exact
+value in use, so pressing Enter in it changes nothing.
+
+
+The selection menu above the plot (Figure~\ref{fig:gui}, F) offers \ui{Manual}, \ui{Automatic: min CV}
+and \ui{Automatic: one-SE CV}. In the automatic modes, \ui{Simple DRT > Start}
+selects $\lambda$ and an allowed first- or second-order penalty by five-fold
+interleaved cross-validation. The basis and shape remain as chosen.
+\ui{min CV} takes the lowest mean prediction error; \ui{one-SE CV} takes the
+largest regularization weight within one standard error of that minimum.
+The search uses 13 dimensionless weights from $10^{-4}$ to $10^2$,
+rescaled to $\lambda$ for the chosen model. Five-fold selection needs at
+least thirteen measured frequencies.
+On spectra with an inductive high-frequency end or an open low-frequency
+tail, the mean prediction error can keep falling towards less smoothing, so
+that the minimum lies on the smallest weight of the search and does not fix
+$\lambda$. \ui{min CV} then uses the \ui{one-SE CV} choice of the same
+scores when that weight is larger, and the status line reads
+\ui{minimum-mean CV at the lower end of the search, one-SE choice used}.
+A \ui{BOUNDARY} message means the weight that is kept is at a search
+endpoint.
+The Bayesian run uses the displayed values without rerunning this
+selection; only its rerun by the \ui{$\tau$ grid: extend \& refit} button
+selects them again first (below).
+
+Scripts can change the folds, candidate weights and selection rule through
+\code{select_lambda_cv}, and \code{fallback_on_boundary = false} keeps a
+minimum at the smallest weight. For example:
+\begin{lstlisting}
+sel = select_lambda_cv(freq, Z, struct(), ...
+    struct('rule', 'one_standard_error', 'penalty_orders', [1 2]));
+fit = fit_drt(freq, Z, sel.fit_options);
+\end{lstlisting}
+The search runs on one fixed $\tau$ grid, and a $\lambda$ selected on a grid
+that lacks support is too large for an extended grid. Therefore
+\code{select_lambda_cv} first fits the data at \code{fit_opts.lambda}
+(default $10^{-3}$) and checks the grid (Section~\ref{sec:gridcheck}). With
+\code{extend_on_edge_peak = true} in \code{fit_opts}, a pinned peak or a
+flagged grid check moves the whole search to
+\code{diagnostics.suggested_grid}; \code{sel.fit_options} then holds that
+grid, \code{sel.grid_extended} is true and
+\code{sel.grid_extension.lambda_reselected} is true. Without the option the
+search stays on the base grid and \code{DRTtools:SelectionGridSupport} names the
+remedy. \code{sel.grid_diagnostics} holds the diagnostics of the base fit.
+In the GUI, the \ui{$\tau$ grid: extend \& refit} button of an automatic
+mode selects $\lambda$ and the penalty order again on the new grid for a
+simple, Bayesian or peak result; a Bayesian result is sampled after the
+selection, in the same run.
+The automatic modes check the grid of the search at $\lambda=10^{-3}$, the
+\code{fit_drt} default at which the check was calibrated, whatever the
+$\lambda$ field shows, so the same run gives the same notes each time.
+The \code{weights} option of \code{fit_drt} accepts a positive scalar or one
+standard-deviation scale per frequency, shared by its real and imaginary
+parts. \code{weights = 'relative'} uses $|Z|$ as that scale.
+The weights are relative: the fit divides the rows by these scales times
+$c=\sqrt{\mathrm{mean}(1/\mathrm{std}^2)}$, so that the weights $1/\mathrm{std}$
+have unit mean square. A constant scale therefore gives the unweighted
+fit, and with \code{'relative'} weights the fit at a given $\lambda$ does
+not depend on the unit of $Z$. With weights, \code{sigma_noise} is a
+dimensionless multiplier of the given scales.
+This option is available in scripts, rather than the GUI.
+Regularization and parameter selection are discussed in
+refs.~\cite{saccoccio2014,maradesa2023selection,py2024beyond,carbone2025frequency,py2025entropy}.
+
+\subsection{Number of Samples}\label{sec:samples}
+During the Bayesian run, samples are drawn from a truncated multivariate
+normal distribution function. Doing so allows computing the credible
+interval (see Section~\ref{sec:bayesian}). The \ui{Bayesian Samples} field (Figure~\ref{fig:settings}, I) sets the
+total number of transitions during the Bayesian run. The larger this number, the more
+accurate the estimated credible interval will generally be. The sampling
+does not start if the number inputted is outside 4000--40000. The default is
+20000, with half discarded as burn-in (the rejection sampler,
+whose draws are independent, draws only the retained half). A warning
+reports insufficient
+effective samples in the interval tails.
+
+\FloatBarrier
+
+\section{Options for Radial Basis Function Discretization}\label{sec:shape}
+For all RBF discretizations, users can customize the shape of the RBF in
+\ui{RBF Options} (Figure~\ref{fig:gui}, B). In
+particular, there are two options provided for the shape control:
+1) \ui{FWHM Coefficient} and 2) \ui{Shape Factor}. By choosing
+\ui{FWHM Coefficient}, the full width at half maximum (FWHM) of the RBF is
+$1/m$ times the average relaxation time spacing in logarithm scale, i.e.,
+\begin{equation}\label{eq:fwhm}
+\mathrm{FWHM}=\frac{\Delta\ln\tau}{m},
+\end{equation}
+where $m$ is the FWHM coefficient and the spacing is that of the basis nodes.
+The $m$ value can be entered in the editable space next to the
+\ui{Shape Value} label.
+
+Alternatively, users may select the \ui{Shape Factor} option, such that they
+may specify the shape factor $\mu$ in the discretization function directly
+(see Table~\ref{tab:rbf}). The $\mu$ value can be entered in the editable
+space next to the \ui{Shape Value} label. The higher $\mu$ value, the
+narrower the discretization functions are.
+
+
+The shape control is set to be \ui{FWHM Coefficient} with the magnitude of
+0.5 as default. In other words, the default FWHM of the discretization basis
+equals two times the average relaxation time spacing.
+
+The $\tau$-grid row (Figure~\ref{fig:gui}, G) offers $\tau=1/f$ (the
+default), $\tau=1/(2\pi f)$, or \ui{Custom range}. The row reports the fast and
+slow margins of the grid past the measured characteristic-time window
+$[1/(2\pi f_{\max}), 1/(2\pi f_{\min})]$: $-0.80$ and $+0.80$ decade for
+$\tau=1/f$, zero for $\tau=1/(2\pi f)$. A peak cannot lie outside the first and
+last node, and the status line flags peaks near the grid edges: a maximum
+with a prominence of at least 5\% of $\max\gamma$ within two basis FWHM of
+the first or last node, at most a quarter of the grid span in $\ln\tau$.
+This rule misses weak processes; every fit is therefore also checked
+by the grid-support check (Section~\ref{sec:gridcheck}), and the status line
+reports a flagged check as \ui{grid lacks support on the fast side}. A
+negative margin is drawn in the alert colour.
+A result with a pinned peak or a
+flagged grid check shows the button
+\ui{$\tau$ grid: extend \& refit} in the row of the \ui{Cancel} button. It
+switches to a custom range that ends one decade past both the measured
+window and the current end node on the affected side, at the same node
+density, and runs the same analysis again; in an automatic mode the simple,
+Bayesian and peak runs select $\lambda$ again. The button also appears when only the
+grid of the automatic $\lambda$ search lacked support; the status line then
+names its side. The extension is recorded only for the kind of analysis
+that was extended (DRT or BHT). The grid is never changed
+without that click. In scripts, \code{diagnostics.suggested_grid} gives the
+same range, and the option \code{extend_on_edge_peak} of \code{fit_drt} and
+\code{fit_bht} refits on it once; \code{grid_extension.reason} records
+whether a pinned peak, the grid check, or both led to it. The BHT flags an
+end only when the DRTs of
+both parts have a peak at the end node and the measured arc is still open
+there, and it runs its own grid check. In scripts, a
+\code{reciprocal_frequency} or \code{characteristic_time} policy takes
+\code{tau_extension}, a scalar or \code{[fast, slow]} in decades (0 to 5):
+the nodes stay where they are and nodes are appended at their mean log
+spacing, so the basis width does not change. In
+\ui{Custom range}, enter the minimum and maximum time in seconds and the number
+of points per decade; the proposed range is the window
+$[1/f_{\max}, 1/f_{\min}]$ of the $\tau=1/f$ grid, rounded outward to whole decades. The range needs
+at least 1 point per decade and may have at most 2000 nodes, as in
+pyDRTtools; a range outside these limits, or with a maximum not above the
+minimum, opens the \ui{Invalid Relaxation-Time Grid} dialog and the fields
+show the previous range again. Importing a new
+file resets the range to the proposal for that file, so a range entered for
+one spectrum does not carry over to the next. The other policies fill these
+fields automatically.
+
+The status line also flags peaks outside the measured characteristic-time
+window and an open low-frequency tail: $-Z''$ rising towards $f_{\min}$, with
+a least-squares slope against $\ln(1/f)$ over the lowest decade (at least 5
+points) above three standard errors, or a phase below $-40^\circ$ at
+$f_{\min}$. Such features depend on the frequency
+window and grid. The model has no explicit Warburg or series-capacitance term.
+
+\subsection{The Grid-Support Check}\label{sec:gridcheck}
+A sum of nonnegative basis functions cannot have a maximum outside its
+first and last node. The default grid $\tau=1/f$ starts at $1/f_{\max}$,
+$\log_{10}(2\pi)\approx0.80$ decade slower than the fastest time
+$1/(2\pi f_{\max})$ the data resolve, so a process in that gap is drawn at
+the first node or merges into a neighbour, and $\Rinf$ absorbs the misfit.
+On the 20 synthetic spectra of a boundary study, the 5\% edge
+rule misses the weak cases: a process of 0.1\,$\Omega$ at 2.5\,$\mu$s
+beside 10\,$\Omega$ leaves an edge maximum of under 1\% of $\max\gamma$, or
+none at all.
+
+\code{fit_drt} therefore refits every result once on the same
+nodes extended past the data (by default one decade past both the window
+and the end node on each side that ends less than one decade past the
+window: 1.80 decades fast and 1.00 slow on $\tau=1/f$), with the same
+$\lambda$, penalty, weights and basis width, and compares the two fits
+(\code{check_tau_grid}, option \code{grid_check}, default \code{true}). The
+check is flagged, and \code{DRTtools:GridSupport} warns, when the extension
+lowers the weighted residual sum of squares by more than 10 noise variances
+and by more than 1\% (by more than 5\% when the fit has no noise scale), or
+moves $\Rinf$ by more than three posterior standard deviations of the
+extended fit. It needs no peak at the grid end. The fitted values do not
+change; the check is stored in \code{diagnostics.grid_check}, and a flagged
+check sets \code{diagnostics.suggested_grid}. The slow side is not extended
+when the fit reports an open low-frequency tail
+(\code{DRTtools:OpenLowFrequencyTail}): a DRT cannot represent the tail,
+and nodes past the data would only take up its resistance where the data do
+not locate it. On the default grid the check flags 12 of the 13 fast-gap
+spectra of the study and, with default options, none of the controls or the
+shipped samples; in 1200 noisy fits of the controls it gave no false alarm.
+With inductance fitted on $\tau=1/f$ the three shipped LIB spectra are
+flagged on the fast side.
+
+The check also pairs the peaks of the two fits in a table
+(\code{grid_check.peaks}) and labels each \code{stable} (time within 0.10
+decade, area within 20\%), \code{shifted}, \code{split}, \code{merged},
+\code{new} (beyond the original nodes, or when the fit has no peak) or
+\code{lost} (every peak of the fit when the refit has none); \code{at_new_end}
+marks a peak at a grid end that the check added, whose time the data do not
+fix. \code{diagnostics.extrapolated_area} gives the $\gamma$ area outside
+the window on each side. When $\Rinf$ is fitted, the fit has $\gamma$
+faster than the window, and $\Rinf$ sits on its bound 0 or that area is at
+least 25\% of $\Rinf$ plus that area, \code{DRTtools:RinfTradeOff} warns
+that the data fix the sum, not the split. It is not raised on $\tau=1/f$,
+which has no node faster than $1/f_{\max}$.
+
+An extended grid lets the data place a process; it does not create
+information. A weak peak beside a strong one can still be smoothed away, a
+process below the noise is not recovered, mass at a new grid end is not
+located, and $\Rinf$ trades against fast mass. The user guide (sections
+13.3 to 13.8) gives the numbers of the boundary study.
+\FloatBarrier
+
+\section{Result Display}\label{sec:display}
+Users can look at the imported EIS, fitting result and the estimated DRT for
+each computation by clicking the tabs above the figure panel
+(Figure~\ref{fig:gui}, H). Particularly, the original EIS data and the fitting
+result are shown by clicking \ui{EIS Data}. The corresponding magnitude,
+phase angle, real and imaginary part of the original and fitted EIS data at
+various frequencies are shown by clicking \ui{Magnitude}, \ui{Phase},
+\ui{Re Part}, and \ui{Im Part}, respectively. The fitting residual with
+respect to the real and imaginary part are given in \ui{Residual-Re} and
+\ui{Residual-Im}, respectively. The DRT result and the EIS scores obtained
+from the Hilbert transform run are plotted when \ui{DRT} and \ui{EIS Scores}
+are clicked, respectively. The data views work immediately after import.
+
+
+The \ui{DRT Type} menu (Figure~\ref{fig:settings}, C) offers $\gamma$ or the corresponding density against
+relaxation time $\tau$, characteristic frequency $1/(2\pi\tau)$, or reciprocal
+time $1/\tau$. These last two horizontal variables differ by a factor $2\pi$.
+The selected display type is also used when exporting the DRT.
+Table~\ref{tab:displays} gives the six choices; the GUI lists the three
+$\gamma$ displays first. Density displays change the ordinate as well as the axis.
+
+\begin{table}[htbp]\centering
+\caption{DRT display types. The numeric type is used by \code{drt_display}
+and \code{export_drt}. The units are for data in $\Omega$; for
+area-specific data $\Omega$ stands for that unit, which the labels show
+(option \code{impedance_unit} of \code{drttools_plot} and
+\code{drt_display}).}\label{tab:displays}
+\small
+\begin{tabularx}{\textwidth}{@{}P{12mm}P{43mm}Y P{24mm}@{}}
+\toprule Type & Horizontal variable & Ordinate & Unit of ordinate\\\midrule
+1 & $\tau$ [s] & $\gamma(\ln\tau)$ & $\Omega$\\
+2 & $f_{\mathrm{char}}=1/(2\pi\tau)$ [Hz] & $\gamma(\ln\tau)$ & $\Omega$\\
+5 & $1/\tau$ [$\mathrm{s}^{-1}$] & $\gamma(\ln\tau)$ & $\Omega$\\
+3 & $\tau$ [s] & $\gamma/\tau$ & $\Omega/\mathrm{s}$\\
+4 & $f_{\mathrm{char}}$ [Hz] & $\gamma/f_{\mathrm{char}}$ & $\Omega/\mathrm{Hz}$\\
+6 & $1/\tau$ [$\mathrm{s}^{-1}$] & $\gamma\tau$ & $\Omega\,\mathrm{s}$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
+
+\section{Run}\label{sec:run}
+There are three main types of computation for DRTtools: 1) Simple DRT,
+2) Bayesian DRT, and 3) Hilbert Transform (Figure~\ref{fig:gui}, C). For the
+simple run, the DRT is computed based on ridge regression. For the Bayesian
+run, in addition to the result from ridge regression, the credibility
+interval is also computed based on Bayesian statistics. As for the Hilbert
+transform, the Hilbert-transformed EIS together with a set of EIS scores are
+computed, which can be utilized to quantify the quality of the EIS data.
+
+
+\subsection{Simple Run}\label{sec:simple}
+The basic DRT computation starts when the \ui{Start} button next to the
+\ui{Simple DRT} label is pressed. Generally, it takes a few seconds for the
+computation to complete, depending on the number of data points of the EIS
+and the selected basis and grid.
+
+DRTtools provides a \ui{Running...} flag and a progress line during
+computation. A \ui{Cancel} button stops automatic selection, Bayesian
+sampling or BHT at the next progress report and keeps the previous result.
+
+When the computation is finished, the graphic panel on the right of the GUI
+will be updated as shown in Figure~\ref{fig:simple}.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{.49\textwidth}
+\includegraphics[width=\linewidth]{figures/faithful/simple_rbf.pdf}
+\caption{RBF}\end{subfigure}\hfill
+\begin{subfigure}[t]{.49\textwidth}
+\includegraphics[width=\linewidth]{figures/faithful/simple_pwl.pdf}
+\caption{Piecewise linear}\end{subfigure}
+\caption{Sample DRT result of the simple run using (A) RBF and (B) piecewise
+linear discretization.}\label{fig:simple}
+\end{figure}
+
+For piecewise linear discretization, $\gamma$ is linearly interpolated in
+logarithmic relaxation time between the collocation points. The curve is
+truncated at the maximum and minimum basis relaxation times and will not
+extrapolate out of the range, as the RBF-based discretization does. This is
+shown in panel (B) of Figure~\ref{fig:simple}.
+
+In addition to the computed DRT, users can look at the fitted impedance by
+clicking the \ui{EIS Data} tab above the figure panel. This is illustrated
+in Figure~\ref{fig:fit}.
+
+\plotfigure{.76\textwidth}{nyquist.pdf}{Sample EIS fitting result.}{fig:fit}
+
+The corresponding plots of the magnitude, phase angle, real part, and
+imaginary part of the fitted impedance data are given in the \ui{Magnitude},
+\ui{Phase}, \ui{Re Part}, and \ui{Im Part} tabs above the figure panel.
+Moreover, the fitting residual of the real and imaginary part are given in
+the \ui{Residual-Re} and \ui{Residual-Im} tabs, respectively.
+
+\FloatBarrier
+\subsection{Bayesian Run}\label{sec:bayesian}
+Alternatively, if users would like to compute the credibility interval of
+the DRT, they may click the \ui{Start} button next to the \ui{Bayesian DRT}
+label. The computation of credibility intervals is based on the work of
+Ciucci and Chen~\cite{ciucci2015} and Effat and Ciucci~\cite{effat2017}. Pointwise interval limits
+are computed from quantiles of the sampled DRT curves. Samples are drawn
+from a truncated Gaussian probability distribution function of the form
+\begin{equation}\label{eq:bayes}
+p(\boldsymbol x)\propto\mathbf{1}(\boldsymbol x\geq0)
+\exp\!\left[-\frac12(\boldsymbol x-\boldsymbol\mu)^{\mathsf T}
+\boldsymbol\Sigma^{-1}(\boldsymbol x-\boldsymbol\mu)\right],
+\end{equation}
+where $\boldsymbol x$ contains the DRT coefficients, $\boldsymbol\mu$ is the
+Gaussian mean, and $\boldsymbol\Sigma$ is the covariance matrix. The
+series resistance $R_\infty$ and the inductance $L$ are \emph{not} sampled:
+they are held fixed at their MAP estimates, and $\boldsymbol\mu$ and
+$\boldsymbol\Sigma$ are the exact conditional mean and covariance of the DRT
+coefficients given those values. (Basis functions faster than the measured
+window act as a series resistance; sampling $R_\infty$ together with them
+would move $R_\infty$ into a spurious fast-$\tau$ plateau.) The noise level
+entering $\boldsymbol\Sigma$ is estimated without the smoothing bias of the
+regularization: it is the smaller of the estimates from the fit at the
+chosen $\lambda$ and from a nonnegative reference fit at a negligible
+$\lambda$, so that on low-noise data the misfit caused by regularization is
+not counted as measurement noise. The negligible $\lambda$ is scaled on the
+DRT part of the model alone, so it does not depend on whether the inductance
+is fitted. The chosen $\lambda$ itself is unchanged.
+The sampling is done with an exact Hamiltonian Monte Carlo sampler for
+truncated Gaussians. For more details, interested users can refer to the work of
+Effat and Ciucci~\cite{effat2017}.
+
+If the credibility interval function is used, users should also cite the
+two papers by Ciucci and Chen~\cite{ciucci2015} and Effat and Ciucci~\cite{effat2017}.
+
+Users should note that sampling for the computation of the credibility
+interval takes extra time compared to the simple run. Users can track the
+sampling progress in the GUI. The default seed is 0, and the caller's random
+number state is restored after sampling.
+In scripts, \code{sample_drt_posterior} also accepts \code{burn_in},
+\code{interval_probability}, \code{seed} and \code{generator}. For example:
+\begin{lstlisting}
+post = sample_drt_posterior(fit, struct('total_draws', 4000, ...
+    'interval_probability', 0.95, 'seed', 1));
+\end{lstlisting}
+This script requests a 95\% interval; the GUI default remains 99\%.
+Check \code{post.ess_min} and any \code{LowEffectiveTailSupport} warning.
+More transitions do not guarantee enough independent samples for the band tails.
+Two exact samplers are available (option \code{sampler},
+default \code{'auto'}). A fixed-seed pilot of 256 proposals decides: if at
+least eight are accepted, an independent rejection sampler is used. It draws
+the coefficients that are positive at the MAP from their Gaussian
+conditional and the others from exponential proposals, then accepts the
+whole vector with the exact density correction. Otherwise a second pilot
+of 16384 proposals estimates the acceptance rate, and rejection is used if
+the run would need at most $2\times10^7$ proposals (about a minute). Otherwise exact HMC is used.
+On sharp spectra, where HMC bounces between the walls $\gamma=0$, the
+rejection sampler takes seconds (the noise-free single RC at
+$\lambda=10^{-3}$: about 2\,s for 20000 draws); ordinary spectra keep HMC.
+\code{post.sampler} records the method used. The draws come from four chains
+(option \code{chains}), which split \code{total_draws} and \code{burn_in}
+evenly; the rejection sampler draws only the
+\code{total_draws}~$-$~\code{burn_in} retained draws, while HMC draws and
+discards its burn-in. HMC chains start inside the region $\gamma\ge0$ at overdispersed
+points and run each trajectory for a random time.
+\code{post.rhat_max} is the largest rank-normalized split $\hat R$;
+values of 1.01 or less mean the chains agree, and above 1.05 the warning
+\code{DRTtools:HMCNotConverged} says that the band is not reliable. The GUI
+status line gives the chains, the sampler (with the acceptance rate of the
+rejection sampler), the minimum ESS and the largest $\hat R$;
+it also notes capped HMC trajectories, chains that did not mix and low tail
+support, all of them when several occur.
+When a chain barely leaves its start, as on sharp or noise-free spectra at a
+small $\lambda$ or with a broad basis, the run stops with an error
+(\code{DRTtools:HMCChainStuck}) instead of returning a band collapsed onto
+the MAP; the message suggests a larger $\lambda$ (sharp spectra can need
+$\lambda$ near 1), a narrower basis, or a larger \code{max_reflections}.
+On a grid extended past the data at a small $\lambda$ the rejection
+sampler may accept no proposal, and HMC can then bounce for minutes
+without converging (cases C10, C12 and C13 of the boundary study at
+$\lambda=10^{-3}$); a larger $\lambda$ helps (at 0.1 the rejection sampler
+draws them in about a second).
+
+When the computation is finished, the graphic panel on the right of the GUI
+will be updated as shown in Figure~\ref{fig:bayes}.
+
+\plotfigure{.82\textwidth}{bayesian.pdf}{DRT output sample of the Bayesian run.}{fig:bayes}
+
+In Figure~\ref{fig:bayes}, the black dashed line is the
+Maximum-a-Posteriori (MAP) DRT, the blue line is the mean DRT, and the shaded
+region denotes the 99\% credibility interval. The interval gives pointwise
+uncertainty conditional on the basis, grid, regularization parameter,
+estimated noise and the MAP values of $R_\infty$ and $L$; it does not include
+uncertainty in those choices.
+
+Other probabilistic DRT methods use Gaussian
+processes~\cite{liu2020gp,maradesa2022finite,py2023gp,maradesa2024multiple}
+or Bayesian mixtures~\cite{liu2025mixtures}.
+Neural approaches include deep-prior and deep-neural-network
+DRT models~\cite{liu2020deep,quattrocchi2021deep,quattrocchi2023dnn}.
+These are separate methods; the Bayesian run described here uses
+Eq.~\eqref{eq:bayes}.
+
+\FloatBarrier
+\subsection{Hilbert Transform}\label{sec:bht}
+Moreover, users can assess the quality of their EIS data by carrying out the
+Bayesian Hilbert transform (BHT) computation. Users may click the \ui{Start}
+button next to the \ui{Hilbert Transform} label. The BHT computation is based
+on Bayesian regression of a Gaussian posterior without the constraint
+$\boldsymbol x\geq0$. In other words, we consider
+\begin{equation}\label{eq:bht}
+p(\boldsymbol x)\propto
+\exp\!\left[-\frac12(\boldsymbol x-\boldsymbol\mu)^{\mathsf T}
+\boldsymbol\Sigma^{-1}(\boldsymbol x-\boldsymbol\mu)\right],
+\end{equation}
+where $\boldsymbol x$ is the vector of fitted coefficients, and
+$\boldsymbol\mu$ and $\boldsymbol\Sigma$ are the mean vector and covariance
+matrix, respectively. The expression of $\boldsymbol\mu$ is given as follows:
+\begin{equation}\label{eq:bhtmean}
+\boldsymbol\mu=\frac{1}{\sigma_n^2}\boldsymbol\Sigma
+\boldsymbol A^{\mathsf T}\boldsymbol Z,
+\end{equation}
+where $\boldsymbol Z$ is the impedance vector and $\boldsymbol A$ is the
+discretization matrix. The covariance matrix in the default model is
+\begin{equation}\label{eq:bhtcov}
+\boldsymbol\Sigma=
+\left[
+\frac{\boldsymbol A^{\mathsf T}\boldsymbol A}{\sigma_n^2}
++\frac{1}{\sigma_\beta^2}
+\begin{pmatrix}0_{k\times k}&0\\0&\boldsymbol I\end{pmatrix}
++\frac{1}{\sigma_\lambda^2}
+\begin{pmatrix}0_{k\times k}&0\\0&\boldsymbol M_q\end{pmatrix}
+\right]^{-1},
+\end{equation}
+where $\boldsymbol I$ is the identity matrix and $\boldsymbol M_q$ is the
+$q$th-order derivative-penalty matrix for the DRT coefficients. Here $k=1$
+for the real fit and for the imaginary fit with inductance; $k=0$ for the
+imaginary fit without inductance. Thus fitted $\Rinf$ and $L$ have flat
+priors in the default model.
+
+One should note that $\boldsymbol\mu$ and $\boldsymbol\Sigma$ depend on three
+hyperparameters, $\sigma_n$, $\sigma_\beta$, and $\sigma_\lambda$. These
+hyperparameters are selected by optimization of the restricted marginal
+likelihood, using bounded deterministic multiple starts; the start with the
+lowest negative log marginal likelihood (NMLL) wins. On many spectra the NMLL
+keeps falling as $\sigma_\lambda$ grows and is flat there: the data bound
+$\sigma_\lambda$ from below only. A second fit therefore fixes
+$\sigma_\lambda$ at the upper limit of the search and optimizes $\sigma_n$
+and $\sigma_\beta$; if its NMLL is not higher, it is the result and
+\code{sigma_lambda_at_limit} is true, so that the identity prior alone
+regularizes. This limit is a result, not a warning:
+\code{DRTtools:BHTHyperparameterBoundary} is raised only for $\sigma_n$ or
+$\sigma_\beta$ at a bound or $\sigma_\lambda$ at the lower one. Furthermore, BHT
+applies both the real part and imaginary part of the EIS data for
+computation. Therefore, the BHT result is not affected by the selection of
+\ui{Fitted Data} and \ui{Regularization ($\lambda$)} described in
+Sections~\ref{sec:dataused} and~\ref{sec:lambda}. For further details
+regarding the theory, interested users may refer to Liu, Wan and Ciucci~\cite{liu2020bht}.
+
+The GUI uses the selected basis, shape, grid and first- or second-order
+penalty, and always fits the inductance $L$, as in the published BHT:
+without $L$ the imaginary fit cannot follow an inductive tail
+($Z''>0$ at high frequency), puts negative $\gamma$ at the shortest
+$\tau$, and the Hilbert prediction of $Z'$ misses the data at both ends
+of the arc. The \ui{Inductance} menu applies to the DRT fits; its
+\ui{Discard Inductive Data} entry still selects the data. BHT does not accept a zeroth-order penalty: with
+\ui{0th-order} the run stops, and the \ui{BHT Fit Failed} dialog says that
+the Hilbert transform needs the 1st- or 2nd-order penalty.
+The additional script options are listed in Table~\ref{tab:bhtoptions}.
+A weak fast process in the gap of $\tau=1/f$ also biases the BHT: on two
+noise-free spectra of the boundary study that obey the Kramers--Kronig
+relations exactly, the $1\sigma$ residual score of $Z'$ is 0.06 and 0.04 on
+the default grid and 1.00 on the extended one. The grid check of
+\code{fit_bht} (Table~\ref{tab:bhtoptions}) flags both. Do not compare BHT
+scores across grids: on an extended grid the band of $Z'$ widens and the
+scores of every spectrum rise.
+
+\begin{table}[htbp]\centering
+\caption{Additional \code{fit_bht} options.}\label{tab:bhtoptions}
+\small
+\begin{tabularx}{\textwidth}{@{}P{57mm}P{21mm}Y@{}}
+\toprule Option & Default & Meaning\\\midrule
+\code{inductance} & \code{true} & Fit $L$ in the imaginary component. With \code{false}, an inductive tail raises \code{DRTtools:BHTInductiveDataWithoutL}.\\
+\code{max_attempts} & 8 & Deterministic optimizer starts per component.\\
+\code{num_mc_samples} & 50000 & Monte Carlo draws per marginal for the Jensen--Shannon score.\\
+\code{seed}, \code{generator} & 0, \code{twister} & Score RNG; caller's state is restored.\\
+\code{legacy_prior} & \code{false} & Use the published prior on fitted $\Rinf$ and $L$.\\
+\code{published_noise_assignment} & \code{false} & Use the opposite component's noise scale in residual bands, as in the published implementation.\\
+\code{extend_on_edge_peak} & \code{false} & Refit once on \code{diagnostics.suggested_grid} when both parts have a peak pinned at the same end where the arc is open, or the grid check is flagged.\\
+\code{grid_check} & \code{true} & Check the grid with a \code{fit_drt} fit of the same data on the same nodes and basis ($\lambda=10^{-3}$, 1st order, no $L$); a flagged check raises \code{DRTtools:GridSupport}.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The \ui{EIS Data}, \ui{Re Part} and \ui{Im Part} tabs compare the measured
+impedance, each component's regression and its Hilbert prediction.
+Figure~\ref{fig:bhtcompare} shows this comparison for all 107 points of the
+bundled \code{LIB_data.txt} battery spectrum, with inductance fitted.
+The \ui{DRT} tab shows the separate distributions inferred from real and
+imaginary data; these BHT distributions can be signed.
+
+\plotfigure{\textwidth}{bht_components.pdf}{BHT comparison for the bundled battery spectrum: (A) real impedance and (B) negative imaginary impedance. Open circles are measurements, solid black curves are each component's own fit, and dashed blue curves are Hilbert predictions. Shading spans $\pm3s_H$. All 107 points are retained and inductance is fitted.}{fig:bhtcompare}
+
+The \ui{Residual-Re} and \ui{Residual-Im} views plot Hilbert prediction
+minus observation with $3\sigma$ bands. Figure~\ref{fig:bhtres} instead
+divides each residual by its predicted standard deviation $s_H$, including
+noise and prediction uncertainty. This puts residuals at different
+frequencies on the same uncertainty scale.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{.49\textwidth}
+\includegraphics[width=\linewidth]{figures/faithful/bht_residual_re.pdf}
+\caption{Real part}\end{subfigure}\hfill
+\begin{subfigure}[t]{.49\textwidth}
+\includegraphics[width=\linewidth]{figures/faithful/bht_residual_im.pdf}
+\caption{Imaginary part}\end{subfigure}
+\caption{Standardized Hilbert residuals for the same battery spectrum:
+(A) real part and (B) imaginary part. Shading marks $\pm1$, $\pm2$ and
+$\pm3$ predicted standard deviations. All 107 observations are shown;
+the panels use different vertical ranges. Above 0.03\,Hz most real
+residuals are negative: 42 of the 107 lie below $-3$ standard deviations,
+down to $-5.25$ at 398\,Hz. Six imaginary residuals, between 224 and
+999\,Hz, lie below $-3$.}\label{fig:bhtres}
+\end{figure}
+
+Moreover, the Hilbert Transform run also outputs the EIS scores that quantify
+the quality of the EIS data. The score families are listed in
+Table~\ref{tab:scores}. The residual family has three components for each
+part, giving six plotted components per part.
+
+\begin{table}[htbp]\centering
+\caption{Notation of the EIS scores.}\label{tab:scores}
+\small
+\begin{tabularx}{\textwidth}{@{}P{35mm}P{43mm}Y@{}}
+\toprule Scores & Symbols in the figure and ref.~\cite{liu2020bht} & Symbols in the output file\\\midrule
+Residual & $s_{k\sigma,\mathrm{re}}$, $s_{k\sigma,\mathrm{im}}$ & \code{s_res_re}, \code{s_res_im}\\
+Mean & $s_{\mu,\mathrm{re}}$, $s_{\mu,\mathrm{im}}$ & \code{s_mu_re}, \code{s_mu_im}\\
+Hellinger Distance & $s_{\mathrm{HD,re}}$, $s_{\mathrm{HD,im}}$ & \code{s_HD_re}, \code{s_HD_im}\\
+Jensen--Shannon Discrepancy & $s_{\mathrm{JSD,re}}$, $s_{\mathrm{JSD,im}}$ & \code{s_JSD_re}, \code{s_JSD_im}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The subscripts \code{re} and \code{im} denote the scores with respect to the
+real and imaginary parts of the EIS data, respectively. The result is also
+given in the \ui{EIS Scores} panel as a bar chart, as shown in
+Figure~\ref{fig:scores}.
+
+\plotfigure{.92\textwidth}{bht_scores.pdf}{BHT scores for the battery spectrum in Figures~\ref{fig:bhtcompare} and~\ref{fig:bhtres}. The Jensen--Shannon calculation uses 2000 draws per marginal and seed 0; other model settings are unchanged.}{fig:scores}
+
+In the GUI, scores are displayed between 0 and 100\%; exported scores are
+fractions between 0 and 1. Mean, Hellinger and
+Jensen--Shannon agreement approach 100\% for agreeing predictions. For
+Gaussian residuals, the reference fractions inside the $1\sigma$, $2\sigma$
+and $3\sigma$ bands are approximately 68\%, 95\% and 99.7\%, respectively.
+The detailed description of the scores is given in Liu, Wan and Ciucci~\cite{liu2020bht}.
+
+If the Hilbert Transform function is used, users should also cite the paper
+by Liu, Wan and Ciucci~\cite{liu2020bht}.
+
+\FloatBarrier
+\subsection{Peak Fit}\label{sec:peaks}
+After a Simple DRT run, users can select \ui{Peak Count}
+(Figure~\ref{fig:gui}, D) and click
+\ui{Peak Fit > Start} to fit Gaussian profiles to the DRT. The count is
+limited to the smaller of ten and one third of the number of measured
+frequencies, rounded down; an import or \ui{Discard Inductive Data} that
+allows fewer peaks lowers the count to the new maximum and says so in the
+status line. The \ui{DRT} panel shows the fitted profiles;
+the export includes their parameters and individual curves. After a
+Bayesian or BHT result, \ui{Peak Fit > Start} fits nothing and the status
+line says that the peak fit applies to a simple DRT fit. The
+status line notes a peak that did not converge and a fit that stopped
+early because no positive residual was left.
+In scripts, \code{fit_gaussian_peaks} returns a $3\times n$ parameter matrix:
+height in ohms, center $\mu=\ln(\tau_{\mathrm{peak}}/1\,\mathrm{s})$ and width
+in natural-log time. Supply the measured frequencies through its \code{freq}
+option so the dense display grid does not set the peak-count and width scales.
+\FloatBarrier
+
+\clearpage
+\section{Exporting the Results}\label{sec:export}
+\subsection{DRT}\label{sec:exportdrt}
+Users can export the DRT data by clicking the export button next to
+\ui{DRT Results} (Figure~\ref{fig:gui}, E). One may select the file type, either \code{.csv} or
+\code{.txt}.
+
+
+Upon selecting the file type, the file management panel opens. Users can
+choose their preferred saving directory. A dialog asks for the grid:
+\ui{Fine (10x)} writes the plotted grid, while
+\ui{Measurement-grid f\_char} writes the DRT evaluated at
+$\tau=1/(2\pi f)$ for the measured frequencies. The current display type
+is used.
+
+The saved file begins with \texttt{\# key: value} metadata lines recording the
+version, source and computation settings. For a simple or Bayesian result
+they include the noise estimate (\code{sigma_noise}) and the weights of the
+fit (\code{weights}: \code{none}, \code{relative}, \code{scalar <value>} or
+\code{per-frequency (<N> values)}); after an automatic selection, the
+requested rule, the rule applied and whether the lower-end fallback was used
+(\code{selection_rule}, \code{selection_rule_applied},
+\code{selection_fallback}). The grid lines follow \code{N_tau}:
+the margins, \code{tau_extension}, \code{grid_extended} with the first grid,
+\code{grid_extension_reason} and \code{lambda_reselected}, the number of
+pinned peaks, the extrapolated areas, the verdict of the grid check
+(\code{not run}, \code{not needed} when the grid already reaches past the
+data, \code{failed} when its refit failed numerically, with the warning
+\code{DRTtools:GridCheckFailed}, \code{ok} or \code{flagged}, with its side,
+$\Rinf$ change and residual ratio) and the number of peaks at a new grid end; for an extended BHT,
+\code{lambda_reselected} reads \code{not applicable (BHT hyperparameters)}.
+After the sampling lines of a Bayesian result,
+\code{sampler} (\code{hmc} or \code{rejection}),
+\code{proposal_acceptance_rate} (\code{not applicable (HMC)} for HMC),
+\code{acceptance_rate} and \code{capped_transitions} record the sampler.
+The last metadata line, \code{warnings}, lists the \code{DRTtools:}
+warnings of the selection, the fit, the Bayesian sampling and the peak fit,
+or \code{none}. These are followed by the fitted
+inductance $L$ and Ohmic resistance $\Rinf$, in that order. A term that was
+not fitted is explicitly marked \code{not_fitted}. The rows under these
+lines are the DRT results. The first column has the display abscissa and the
+second column corresponds to the computed DRT ordinate.
+
+If the credibility interval is computed, the second column has the MAP DRT
+result, the third column has the mean DRT, and the fourth and fifth columns
+correspond to the upper and lower bounds of the credibility interval.
+
+If the Hilbert transform is computed, the second and third columns
+correspond to the DRTs computed with the real and imaginary parts,
+respectively. Column names carry units and numbers are written with
+17 significant digits. The fine grid preserves the extended plotted range;
+the measurement-grid option contains only the measured characteristic times.
+
+\newpage
+\subsection{EIS Regression}\label{sec:exporteis}
+Users can also save the fitted result of the EIS by clicking the
+\ui{Export} button next to \ui{EIS Fit}. Upon clicking the button, the file
+management panel will open, allowing users to select the suitable directory.
+For the case of simple and Bayesian runs, the first column has frequencies.
+The second and third columns have the real and imaginary parts of the
+regressed impedance, respectively. The fourth and fifth columns correspond
+to the fitting residuals of the real and imaginary parts, respectively.
+Residuals are model minus data.
+
+For the Hilbert transform, the file includes metadata and lines for the EIS
+score fields. Following the scores are nine columns of data. The first
+column corresponds to the frequency data. The second and third columns are
+the real and imaginary parts of the Bayesian-regressed impedance,
+respectively. The fourth and fifth columns are the real and imaginary parts
+of the Hilbert-transformed impedance, respectively. The sixth and seventh
+columns correspond to the standard deviations of the real and imaginary
+Hilbert-transform estimates. The eighth and ninth columns store the
+residuals of the real and imaginary Hilbert-transform estimates
+(prediction minus data). The standard-deviation columns contain $1\sigma$,
+whereas the plotted bands span $\pm3\sigma$.
+
+The impedances of both files are in the unit of the imported data, which
+the metadata line \texttt{\# impedance\_unit:} records: $\Omega$, or
+$\Omega$ times an area such as $\Omega\,\mathrm{cm}^2$ for a file in
+\code{mOhm cm^2}. The column names keep the suffix \code{_ohm} for every
+unit, so that programs that parse them need no unit-specific names. Imported again,
+an EIS regression file is read in the unit of that line, exactly and with
+its area; a column name that writes another unit, or a
+\texttt{\# impedance\_unit\_source:} line of another area, makes the import
+stop with \code{DRTtools:ImpedanceUnitMismatch}.
+
+\subsection{Figures}\label{sec:figures}
+Users can also save the figures of the result. Particularly, users should
+first select the figure they decide to save by clicking the tabs above the
+figure panel (see Section~\ref{sec:display}). After that, users can press
+the \ui{Save} button next to the \ui{Figure} label to save the figure.
+Upon pressing the button, the file management panel will open, allowing
+users to select their preferred directory. A saved MATLAB \code{.fig} file
+opens visibly and remains editable.
+\FloatBarrier
+
+\clearpage
+\section{DRTtools and pyDRTtools}\label{sec:pydrttools}
+pyDRTtools is the Python program for the same analysis. This section lists
+what the two tools share and where they differ by design. Option names are
+those of DRTtools, with the pyDRTtools name in parentheses where it differs.
+The numbers are for \code{data_1.csv} of the pyDRTtools tutorial, Gaussian
+basis, FWHM coefficient 0.5, $\tau=1/f$ and $\lambda=10^{-3}$ unless stated
+otherwise.
+
+\subsection{What Is the Same}\label{sec:pysame}
+\begin{itemize}
+\item The model, the bases (Gaussian, C0, C2, C4 and C6 Mat\'ern, inverse
+quadratic, piecewise linear), the 0th-, 1st- and 2nd-order L2 penalties, the
+FWHM shape control (\code{coeff_value}; \code{coeff}) and the three $\tau$
+grids ($\tau=1/f$, $\tau=1/(2\pi f)$, custom range).
+\item Custom range: at least 1 point per decade and at most 2000 nodes in
+both tools.
+\item The fit. With the same settings the two tools return the same result
+(Table~\ref{tab:pyfit}); $\Rinf$ agrees to $10^{-9}\,\Omega$ or better in
+all seven cases.
+\item The noise estimate, to the digits shown: $5.71\times10^{-4}\,\Omega$
+without inductance and $1.16\times10^{-4}\,\Omega$ with it, in both.
+\item The settings of the two windows at start-up: Gaussian, FWHM
+coefficient 0.5, 1st-order penalty, manual $\lambda=10^{-3}$ (pyDRTtools:
+\code{custom}), fit without inductance, 99\% credible band.
+\item The peak fit at its default (\ui{Combined fit} in pyDRTtools): the
+first peak starts on the largest maximum of the DRT and each further one
+where the positive residual is largest; the peaks are refitted together; at
+most $\min(10, \lfloor N_\mathrm{freq}/3\rfloor)$ peaks.
+\item The edge-peak warning: a maximum with a prominence of at least 5\% of
+$\max\gamma$ within two basis FWHM of a grid end, at most a quarter of the
+grid span in $\ln\tau$.
+\item The BHT hyperparameter search: both tools report a $\sigma_\lambda$
+that the data do not bound from above at the upper limit of the search,
+under the name \code{sigma_lambda_at_limit} (Section~\ref{sec:bht}).
+\item Option values: each tool accepts the other's spelling
+(\code{'Piecewise linear'} and \code{'PWL'}, \code{'1st-order L2'} and
+\code{'1st order'}, \code{'reciprocal_frequency'} and \code{'1/f'}), and
+both accept the entries of the \ui{Derivative Order} menu,
+\code{'0th-order'}, \code{'1st-order'} and \code{'2nd-order'}.
+\item A mostly positive imaginary column: both tools import it and warn that
+most imaginary values are positive (DRTtools: the warning
+\code{DRTtools:PositiveImaginaryColumn} of \code{read_eis_file} and the
+status line of the import).
+\item The axis of the EIS scores reads ``Score / \%'' in both.
+\end{itemize}
+
+\begin{table}[htbp]\centering
+\caption{$\Rinf$ of the two tools on \code{data_1.csv} with the same settings.}\label{tab:pyfit}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule Basis, penalty, inductance & $\Rinf$ DRTtools$/\Omega$ & $\Rinf$ pyDRTtools$/\Omega$\\\midrule
+Gaussian, 0th, without $L$ & 0.1113779918 & 0.1113779918\\
+Gaussian, 1st, without $L$ & 0.1113760435 & 0.1113760435\\
+Gaussian, 2nd, without $L$ & 0.1113754359 & 0.1113754359\\
+Gaussian, 1st, with $L$ ($L=6.3574\times10^{-7}$\,H in both) & 0.1105044695 & 0.1105044695\\
+C2 Mat\'ern, 1st, without $L$ & 0.1113764122 & 0.1113764122\\
+Inverse quadratic, 1st, without $L$ & 0.1109998939 & 0.1109998939\\
+Piecewise linear, 1st, without $L$ & 0.1113765029 & 0.1113765029\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What Differs by Design}\label{sec:pydiffer}
+Tables~\ref{tab:pyoptions} and~\ref{tab:pyfeatures} list the differences.
+
+\begin{table}[htbp]\centering
+\caption{Options and the choice of $\lambda$ in DRTtools and pyDRTtools.}\label{tab:pyoptions}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}P{27mm}YY@{}}
+\toprule Topic & DRTtools & pyDRTtools\\\midrule
+Option names & \code{lambda}, \code{coeff_value}, \code{inductance}
+(\code{true}/\code{false}), \code{penalty_type}, \code{tau_grid} &
+\code{reg_param}, \code{coeff}, \code{induct_used} (0, 1, 2),
+\code{der_used}, \code{tau_mode} and \code{tau_grid}\\
+API defaults & \code{inductance = false} (\code{true} for \code{fit_bht}), \code{lambda = 1e-3} &
+\code{induct_used = 1} (0 for the BHT), \code{cv_type = "mGCV"};
+\code{reg_param = 1e-3} is used only with \code{cv_type = "custom"}\\
+Choosing $\lambda$ & \ui{Manual}, \ui{Automatic: min CV}, \ui{Automatic:
+one-SE CV}; 5 interleaved folds over $\rho=\lambda/\lambda_\mathrm{ref}$
+from $10^{-4}$ to $10^{2}$ & \code{custom}, \code{GCV}, \code{mGCV},
+\code{rGCV}, \code{LC}, \code{re-im}, \code{kf}, \code{blocked-kf-1se},
+over $\lambda$ from $10^{-8}$ to $10^{2}$\\
+Nearest pairs & \ui{Automatic: min CV} (\code{rule = 'minimum_mean'}) &
+\code{kf}: also 5 interleaved folds, on a $\lambda$ grid refined around the
+minimum\\
+ & \ui{Automatic: one-SE CV} (\code{rule = 'one_standard_error'}):
+interleaved folds, threshold $\mathrm{std}/\sqrt{K}$ & \code{blocked-kf-1se}:
+contiguous frequency blocks with guard gaps, averaged over 10 layouts, at
+least 40 frequencies. Not the same rule: on \code{data_1.csv} at 1st order
+DRTtools gives $\lambda=1.1\times10^{-2}$ without $L$ and
+$3.5\times10^{-5}$ with $L$, pyDRTtools $2.5\times10^{-3}$ and
+$1.6\times10^{-4}$\\
+A choice at the lower end of the search & a min CV choice is replaced by
+the one-SE choice when that is larger (\code{fallback_on_boundary = 'auto'})
+& a \code{GCV}, \code{mGCV}, \code{rGCV} or \code{kf} choice is replaced by
+the \code{blocked-kf-1se} choice when that is larger
+(\code{fallback_on_boundary = "auto"})\\
+Penalty order under automatic selection & chosen together with $\lambda$
+among the 1st and 2nd orders the basis allows; both controls are locked &
+never changed by a selector\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Sampling, display, peaks, data and features in DRTtools and pyDRTtools.}\label{tab:pyfeatures}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}P{27mm}YY@{}}
+\toprule Topic & DRTtools & pyDRTtools\\\midrule
+Bayesian sampling & four chains, 20000 draws in all by
+default, half discarded, with split $\hat{R}$; exact rejection sampling on
+sharp spectra, exact HMC otherwise & four chains of 750 draws by
+default, half discarded, with $\hat{R}$\\
+Credible level & 99\% in the GUI; any \code{interval_probability} in the
+API (default 0.99) & 95\% or 99\% in the GUI; any level in the API
+(default 0.99)\\
+Hilbert transform (BHT) penalties & 1st and 2nd order & 0th, 1st and 2nd
+order\\
+BHT prior on $\Rinf$ and $L$ & flat by default, as in pyDRTtools (same
+scores: $s_\mathrm{HD}$ 0.5833 and 0.5867 in both on a ZARC spectrum with
+$L$, 41 points). \code{legacy_prior = true} alone gives 0.5842 and 0.5867;
+the \code{legacy_prior=True} of pyDRTtools is \code{legacy_prior},
+\code{inductance} and \code{published_noise_assignment} all true
+($s_\mathrm{HD}$ 0.7034 and 0.6203, $L=6.475\times10^{-6}$\,H in both) &
+\code{legacy_prior=True} gives the
+published prior, $L$ fitted and the published noise assignment\\
+Range of the plotted and exported DRT & the basis range plus the distance
+at which the outermost basis function has decayed, at most 3 decades per
+side (Gaussian on \code{data_1.csv}: $6.6\times10^{-4}$ to 303\,s) & the
+same, but never less than half a decade per side ($3.2\times10^{-4}$ to
+632\,s)\\
+Peak fit & the peaks are refitted together after each added peak &
+\ui{Combined fit} (default) refits them together once all are placed, and
+seeds each further peak on the largest local maximum of the residual;
+\ui{Separate peaks} fits each on its own and can take the maxima of the DRT
+in order of frequency\\
+Inductive data & \ui{Discard Inductive Data} in the GUI,
+\code{discard_inductive_rows} in the API (the run of $Z''>0$ at the
+high-frequency end) & \ui{Discard Inductive Data} in the GUI,
+\code{induct_used = 2} in the API (the run of $Z''\ge0$)\\
+Weights & \code{weights}: none, \code{'relative'}, a scalar, or one
+standard deviation per frequency & a known noise level \code{sigma_n}: a
+scalar, or a (real, imaginary) pair that weights the two parts\\
+Only in DRTtools & the \ui{DRT Type} menu: $\gamma(\ln\tau)$ or $g$ against
+$\tau$, $f$ or $1/\tau$; the grid-support check with its peak table and the
+$\Rinf$ trade-off warning (Section~\ref{sec:gridcheck}) & \\
+Only in pyDRTtools & & markers of the measured window on the DRT plot; a
+field for a known noise level; the GUI field for the $\tau$ grid extension
+(DRTtools has \code{tau_extension} in grid policies, but no GUI
+field); an envelope suggestion for $\lambda$; the
+command line and batch runs\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsection{Exchanging Files}\label{sec:pyexchange}
+Between the two programs, use the three-column exchange file: a header row
+that names the frequency with its unit, $Z'$ and the signed $Z''$ with the
+impedance unit, such as
+\begin{center}
+\code{freq (Hz), Zreal (Ohm cm^2), Zimag (Ohm cm^2)}
+\end{center}
+then one row per frequency. Both programs read it with every value and the
+unit intact. The native fitted exports are not an exchange format.
+DRTtools reads the fitted export of pyDRTtools by its column names, in
+$\Omega$: pyDRTtools keeps the impedance unit of that export in the
+companion file \code{<name>.metadata.json}, which DRTtools does not read, so
+an export of data in $\Omega\,\mathrm{cm}^2$ is read with the right values
+but with \code{info.impedance_unit} $\Omega$. pyDRTtools refuses the
+fitted exports of DRTtools. The DRT export of pyDRTtools is not a spectrum,
+and DRTtools refuses it.
+
+\clearpage
+\section{References}\label{sec:refs}
+\begingroup
+\small
+\renewcommand{\bibsection}{}
+\setlength{\bibsep}{.2\baselineskip}
+\bibliographystyle{abbrvnat}
+\bibliography{drt_references}
+\endgroup
+\end{document}

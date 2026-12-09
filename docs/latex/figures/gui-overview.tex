@@ -1,0 +1,41 @@
+% Full-window overview. Requires graphicx, TikZ and the colors accent/ink.
+% Set the surrounding minipage width to control the printed size.
+\begin{tikzpicture}[
+  gui badge/.style={circle,draw=accent,fill=white,line width=.7pt,
+    minimum size=5.8mm,inner sep=0pt,font=\sffamily\bfseries\fontsize{11}{11}\selectfont,
+    text=ink},
+  gui frame/.style={draw=accent,line width=.7pt,rounded corners=.7mm},
+  gui leader/.style={draw=accent,line width=.7pt}
+]
+\node[anchor=south west,inner sep=0pt] (gui) at (0,0)
+  {\includegraphics[width=.90\linewidth]{figures/faithful/gui.png}};
+\begin{scope}[x={(gui.south east)},y={(gui.north west)}]
+  % The entire application window is retained. Frames follow card boundaries.
+  \draw[gui frame] (.0121,.6116) rectangle (.3221,.9805);
+  \draw[gui frame] (.0121,.4815) rectangle (.3221,.5994);
+  \draw[gui frame] (.0121,.3155) rectangle (.3221,.4693);
+  \draw[gui frame] (.0121,.1854) rectangle (.3221,.3034);
+  \draw[gui frame] (.0121,.0195) rectangle (.3221,.1733);
+  \draw[gui frame] (.3297,.8623) rectangle (.9878,.9178);
+  \draw[gui frame] (.3297,.8097) rectangle (.9878,.8616);
+  \draw[gui frame] (.3297,.9441) rectangle (.9878,.9805);
+  \draw[gui leader] (-.034,.7961) -- (.0121,.7961);
+  \draw[gui leader] (-.034,.5405) -- (.0121,.5405);
+  \draw[gui leader] (-.034,.3924) -- (.0121,.3924);
+  \draw[gui leader] (-.034,.2444) -- (.0121,.2444);
+  \draw[gui leader] (-.034,.0964) -- (.0121,.0964);
+  \draw[gui leader] (.9878,.8901) -- (1.034,.8901);
+  \draw[gui leader] (.9878,.8357) -- (1.034,.8357);
+  \draw[gui leader] (.9878,.9623) -- (1.034,.9623);
+  \node[gui badge] at (-.034,.7961) {A};
+  \node[gui badge] at (-.034,.5405) {B};
+  \node[gui badge] at (-.034,.3924) {C};
+  \node[gui badge] at (-.034,.2444) {D};
+  \node[gui badge] at (-.034,.0964) {E};
+  \node[gui badge] at (1.034,.8901) {F};
+  \node[gui badge] at (1.034,.8357) {G};
+  \node[gui badge] at (1.034,.9623) {H};
+% Reserve equal margins so both full windows have the same alignment.
+  \path[use as bounding box] (-.055,0) rectangle (1.055,1);
+\end{scope}
+\end{tikzpicture}
