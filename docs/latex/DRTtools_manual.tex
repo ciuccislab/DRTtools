@@ -2,8 +2,15 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{newpxtext,newpxmath}
-\usepackage[scaled=.93]{sourcesans}
-\usepackage[scaled=.88]{inconsolata}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[scaled=.93]{sourcesans}
+  \usepackage[scaled=.88]{inconsolata}
+\else
+  % Use the OpenType sans and mono families supplied with the TeX bundle.
+  \renewcommand{\sfdefault}{lmss}
+  \renewcommand{\ttdefault}{lmtt}
+\fi
 \usepackage[final]{microtype}
 \usepackage[left=26mm,right=25mm,top=25mm,bottom=25mm,headsep=8mm,footskip=12mm]{geometry}
 \usepackage{graphicx,booktabs,tabularx,array}
@@ -28,16 +35,16 @@
 \setkomafont{pagenumber}{\sffamily\small\bfseries\color{ink}}
 \clearpairofpagestyles
 \ihead{DRTtools Documentation}
-\ohead{Version 2.2.1}
+\ohead{Version 2.2.2}
 \ifoot*{Documentation}
 \ofoot*{\pagemark}
 \automark{section}
 \KOMAoptions{headsepline=.4pt}
 \pagestyle{scrheadings}
 \hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
- pdftitle={DRTtools Documentation - Version 2.2.1},
+ pdftitle={DRTtools Documentation - Version 2.2.2},
  pdfauthor={Ting Hei Wan and Francesco Ciucci},
- pdfsubject={User manual for DRTtools 2.2.1},bookmarksnumbered=true}
+ pdfsubject={User manual for DRTtools 2.2.2},bookmarksnumbered=true}
 \captionsetup{font=small,labelfont={sf,bf},labelsep=period,skip=7pt}
 \captionsetup[subfigure]{font=small,labelfont=sf,labelformat=simple,labelsep=colon}
 \renewcommand{\thesubfigure}{\Alph{subfigure}}
@@ -70,16 +77,16 @@
 \vspace*{36mm}
 {\sffamily\bfseries\color{ink}\fontsize{34}{41}\selectfont DRTtools Documentation\par}
 \vspace{8mm}
-{\sffamily\Large\color{accent}Version 2.2.1\par}
+{\sffamily\Large\color{accent}Version 2.2.2\par}
 \vspace{21mm}
 {\Large Ting Hei Wan\par}
 \medskip
 {\Large Francesco Ciucci\par}
 \vspace{12mm}
-{2 December 2026\par}
+{22 December 2026\par}
 \vfill
 \textcolor{rulecolor}{\rule{\textwidth}{.6pt}}\par
-{\small User manual for DRTtools 2.2.1.\par}
+{\small User manual for DRTtools 2.2.2.\par}
 \end{titlepage}
 \hypersetup{pageanchor=true}
 \pagenumbering{roman}
@@ -111,7 +118,7 @@ Without the toolbox the window opens all the same: the status line says that
 the BHT and peak fits cannot run, the simple and Bayesian fits work, and the
 \ui{Hilbert Transform} and \ui{Peak Fit} buttons show the message. The window
 title gives the version, read from the \code{VERSION} file (\ui{DRTtools
-2.2.1}). The settings column is 9.9~cm wide, or as wide as its longest menu
+2.2.2}). The settings column is 9.9~cm wide, or as wide as its longest menu
 entry needs in the fonts of the machine; the start-up window is wider by the
 same amount. The window can be resized and maximized, also during a run: the
 settings column keeps its width and stays at the top left, the view tabs and
@@ -200,7 +207,8 @@ spectra as \code{.txt}, \code{.csv} and \code{.mat} files, listed in
 \code{SAMPLE\_DATA.md}.
 
 Frequencies may be supplied in any order; DRTtools sorts them in descending
-order. At least ten distinct, positive frequencies are required. The input
+order. At least ten distinct, positive frequencies are required. The reader accepts the mathematical minus sign (U+2212) in numeric
+fields, exponents and column headings. The input
 conventions default to Hz and signed $Z''$; recognized unit and sign
 keywords in the header and comment lines are converted on import. The
 frequency may be given in Hz or as an angular frequency in rad/s; any other
@@ -411,11 +419,14 @@ that lacks support is too large for an extended grid. Therefore
 (default $10^{-3}$) and checks the grid (Section~\ref{sec:gridcheck}). With
 \code{extend_on_edge_peak = true} in \code{fit_opts}, a pinned peak or a
 flagged grid check moves the whole search to
-\code{diagnostics.suggested_grid}; \code{sel.fit_options} then holds that
-grid, \code{sel.grid_extended} is true and
-\code{sel.grid_extension.lambda_reselected} is true. Without the option the
-search stays on the base grid and \code{DRTtools:SelectionGridSupport} names the
-remedy. \code{sel.grid_diagnostics} holds the diagnostics of the base fit.
+\code{diagnostics.suggested_grid}. The field \code{sel.fit_options}
+stores the grid used for fitting. Both extension flags become true,
+\code{sel.grid_extended} and \code{sel.grid_extension.lambda_reselected}.
+
+With the option off, the search uses the base grid. If the support is insufficient,
+the warning
+\code{DRTtools:SelectionGridSupport} suggests a remedy. Inspect
+\code{sel.grid_diagnostics} for the base fit diagnostics.
 In the GUI, the \ui{$\tau$ grid: extend \& refit} button of an automatic
 mode selects $\lambda$ and the penalty order again on the new grid for a
 simple, Bayesian or peak result; a Bayesian result is sampled after the
@@ -517,7 +528,9 @@ minimum, opens the \ui{Invalid Relaxation-Time Grid} dialog and the fields
 show the previous range again. Importing a new
 file resets the range to the proposal for that file, so a range entered for
 one spectrum does not carry over to the next. The other policies fill these
-fields automatically.
+fields automatically. The limit of 2000 generated nodes includes
+both extensions. For dense data, choose \ui{Custom range} to fit all
+observations on a smaller basis.
 
 The status line also flags peaks outside the measured characteristic-time
 window and an open low-frequency tail: $-Z''$ rising towards $f_{\min}$, with
@@ -820,9 +833,16 @@ lowest negative log marginal likelihood (NMLL) wins. On many spectra the NMLL
 keeps falling as $\sigma_\lambda$ grows and is flat there: the data bound
 $\sigma_\lambda$ from below only. A second fit therefore fixes
 $\sigma_\lambda$ at the upper limit of the search and optimizes $\sigma_n$
-and $\sigma_\beta$; if its NMLL is not higher, it is the result and
-\code{sigma_lambda_at_limit} is true, so that the identity prior alone
-regularizes. This limit is a result, not a warning:
+and $\sigma_\beta$. A converged limit fit wins if its NMLL is lower
+or within $10^{-9}\max(1,|\mathrm{NMLL}_{\mathrm{best}}|)$ of the main result.
+The code retries a failed limit solve from deterministic starts.
+If the selected main fit did not converge or all limit attempts failed,
+the main estimate and its exit flag are retained. The GUI identifies
+the affected component. Check \code{sigma_lambda_limit_status} for
+each part. The values are \code{at_limit}, \code{interior} and
+\code{undetermined}. Both exports record the two statuses.
+At the upper limit, \code{sigma_lambda_at_limit} is true and the
+identity prior alone regularizes.
 \code{DRTtools:BHTHyperparameterBoundary} is raised only for $\sigma_n$ or
 $\sigma_\beta$ at a bound or $\sigma_\lambda$ at the lower one. Furthermore, BHT
 applies both the real part and imaginary part of the EIS data for
@@ -974,8 +994,10 @@ fit (\code{weights}: \code{none}, \code{relative}, \code{scalar <value>} or
 \code{per-frequency (<N> values)}); after an automatic selection, the
 requested rule, the rule applied and whether the lower-end fallback was used
 (\code{selection_rule}, \code{selection_rule_applied},
-\code{selection_fallback}). The grid lines follow \code{N_tau}:
-the margins, \code{tau_extension}, \code{grid_extended} with the first grid,
+\code{selection_fallback}).
+
+The grid section follows \code{N_tau}. It records the grid margins,
+\code{tau_extension}, \code{grid_extended} with the first grid,
 \code{grid_extension_reason} and \code{lambda_reselected}, the number of
 pinned peaks, the extrapolated areas, the verdict of the grid check
 (\code{not run}, \code{not needed} when the grid already reaches past the
@@ -1004,6 +1026,12 @@ correspond to the DRTs computed with the real and imaginary parts,
 respectively. Column names carry units and numbers are written with
 17 significant digits. The fine grid preserves the extended plotted range;
 the measurement-grid option contains only the measured characteristic times.
+Always integrate over the returned log times. The fine grid retains
+piecewise-linear knots and narrow C0 Mat\'ern centres. If a narrow C0
+peak needs more than 100,000 uniform samples across the display range,
+DRTtools warns and samples both flanks more densely near each peak,
+with up to 37 samples per side for generated grids. Check areas on
+larger explicit grids, where the available samples per peak decrease.
 
 \newpage
 \subsection{EIS Regression}\label{sec:exporteis}
@@ -1214,13 +1242,15 @@ impedance unit, such as
 \end{center}
 then one row per frequency. Both programs read it with every value and the
 unit intact. The native fitted exports are not an exchange format.
-DRTtools reads the fitted export of pyDRTtools by its column names, in
-$\Omega$: pyDRTtools keeps the impedance unit of that export in the
-companion file \code{<name>.metadata.json}, which DRTtools does not read, so
-an export of data in $\Omega\,\mathrm{cm}^2$ is read with the right values
-but with \code{info.impedance_unit} $\Omega$. pyDRTtools refuses the
-fitted exports of DRTtools. The DRT export of pyDRTtools is not a spectrum,
-and DRTtools refuses it.
+For recognized pyDRTtools fitted spectra, DRTtools compares the fit
+settings with \code{<filename>.metadata.json} or the batch
+\code{metadata.json}. A matching companion can supply a missing unit such as
+$\Omega\,\mathrm{cm}^2$. Explicit column units take priority. If the unit
+cannot be verified, DRTtools warns and assumes $\Omega$ without scaling.
+Keep the files together. Different exports may share identical settings.
+For exchange, prefer explicit units in the column headings.
+DRTtools rejects recognized pyDRTtools DRT result tables, including
+Bayesian, BHT and peak results, as invalid spectrum inputs.
 
 \clearpage
 \section{References}\label{sec:refs}

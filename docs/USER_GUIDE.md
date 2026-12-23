@@ -1,9 +1,9 @@
-# DRTtools 2.2.1 user guide
+# DRTtools 2.2.2 user guide
 
-The [2.2.1 user manual (PDF)](DRTtools_2.2.1_User_Manual.pdf) is built from
+The [2.2.2 user manual (PDF)](DRTtools_2.2.2_User_Manual.pdf) is built from
 its [LaTeX sources](latex/README.md), which are included for rebuilding and editing.
 
-This guide covers the GUI and the public functions of DRTtools 2.2.1: what
+This guide covers the GUI and the public functions of DRTtools 2.2.2: what
 they compute, their options, and how to read the results. `help <function>`
 gives the full field lists.
 
@@ -62,7 +62,7 @@ itself). Without the Optimization Toolbox the window opens all the same; the
 status line begins "Optimization Toolbox unavailable: the BHT and peak fits
 cannot run; the simple and Bayesian fits work." (its tooltip has the whole
 `DRTtools:MissingToolbox` message), and Hilbert Transform → Start and Peak
-Fit → Start show that message in their error dialog. The window title gives the version, e.g. "DRTtools 2.2.1", read from
+Fit → Start show that message in their error dialog. The window title gives the version, e.g. "DRTtools 2.2.2", read from
 the `VERSION` file. The window has a settings column on the left and a plot
 card on the right. Calling `DRTtools` again while the window is open only
 brings it to the front: the data, the result, the settings and the window
@@ -403,9 +403,9 @@ file order.
   header keywords ("Hz", "rad/s", "Z''", "-Z''", "-Im(Z)") or the MAT
   variables, and otherwise assumes Hz and signed Z″. Z' (one prime)
   names the real part and no convention; Z'' names the imaginary part and
-  may be written with two apostrophes, a double quote (`Z"`) or the double
-  prime character (`Z″`), so a header such as `freq_Hz, Z', -Z''` reads as
-  −Z″. A minus sign also names −Z″ before the other usual names of the
+  may be written with two apostrophes, two prime marks (`Z′′`), a double
+  quote (`Z"`) or a double prime (`Z″`). Both the ASCII hyphen and U+2212
+  are accepted as a leading minus in column headers, numeric fields and exponents. A minus sign also names −Z″ before the other usual names of the
   imaginary column: `-Z_imag`, `-Zimag`, `-Z_im`, `-Zim`, `- Zim`,
   `minus_Z_imag` and a column name that starts with `-imag` (`freq, real,
   -imag`). Without the minus sign, `Z_imag`, `Zim` and `imag` name no
@@ -430,8 +430,9 @@ file order.
   `γ`, `R (Ohm)`), at least one of them `tau` or `gamma`, is refused with
   `DRTtools:NotASpectrum`, which quotes its first column names. This is the
   form of the pyDRTtools DRT export (key-value lines `L,<value>,,`,
-  `R,<value>,,`, …, then the columns `L,R,tau,gamma`). A column with any
-  other name keeps the file a spectrum, read as described above: a spectrum may have a τ column beside
+  `R,<value>,,`, …, then the columns `L,R,tau,gamma`). The reader also refuses the recognized
+  Bayesian, BHT and peak DRT tables from pyDRTtools. Unrecognized columns
+  on an EIS spectrum remain valid. A spectrum may have a τ column beside
   columns whose names DRTtools does not recognise
   (`Freq. (Hz),Re (Ohm),Im (Ohm),Tau (s)` is read by position). So is a
   title line with another number of fields than the data have columns.
@@ -455,10 +456,10 @@ file order.
   anywhere in the row. An explicit `input_frequency_unit` that contradicts the header
   is an error (`DRTtools:ImportConventionConflict`); it does not make an
   unknown unit acceptable.
-- **Impedance unit** (the same rules as pyDRTtools). A unit is
+- **Impedance unit.** A unit is
   read at the end of a recognized Z′ or Z″ name: in brackets, after a slash,
   or as the suffix `_ohm`, `_ohms` or a prefixed ohm (`Z' / Ohm`,
-  `Zreal (mOhm)`, `Z'' [Ohm cm^2]`, `z_im_kohm`). A name that is one as
+  `Zreal (mOhm)`, `Z'' [Ohm cm^2]`, `z_im_kohm`, `Zreal_nOhm`). A name that is one as
   written (`Re(Z)`) has no unit, and columns whose names are not recognized
   are not checked. A unit is the ohm (`ohm`, `ohms`, `Omega`, `\Omega`, `Ω`)
   with an optional SI prefix (y z a f p n u/µ m c k/K M G T; `m` and `M` are
@@ -613,7 +614,7 @@ Main result fields:
 | `tau_basis`, `epsilon` | grid nodes (s, increasing) and shape factor |
 | `x`, `active` | coefficients [L; R∞; γ…] and the mask of fitted entries |
 | `L`, `R_inf` | fitted values; `NaN` when not fitted (L without `inductance` or for `'Re Data'`; R∞ for `'Im Data'`) |
-| `tau_fine`, `gamma_fine` | γ on the display grid: the basis range ± x_pad/ε (at most 3 decades; section 5), 10 points per basis interval |
+| `tau_fine`, `gamma_fine` | γ on the display grid: the basis range ± x_pad/ε (at most 3 decades; section 5), adaptive sampling for narrow bases (section 5) |
 | `Z_fit`, `residual` | model at `freq`, and `Z_fit - Z` |
 | `weights` | the `weights` option: `[]`, `'relative'`, a scalar, or the per-frequency std in the order of `freq` |
 | `sigma_noise` | noise standard deviation: in ohm without weights, a multiplier of the given std with weights (section 7) |
@@ -688,8 +689,13 @@ raises `DRTtools:InvalidTauGridPolicy`. When
 range with fewer than 1 point per decade, or one that would have more than
 2000 nodes, raises `DRTtools:InvalidTauGridPolicy` ("custom_range would
 have 8001 nodes; at most 2000 are allowed. Narrow the range or lower the
-points per decade."); the count is checked before the grid is built. An
-explicit `tau_grid` vector of `fit_drt` is not limited.
+points per decade."). The same 2000-node limit applies to grids generated
+from frequencies and to their extensions. A requested over-limit fit is
+refused before assembly. An optional grid check that exceeds this budget
+keeps the main result and sets `grid_check.failed`. Read `grid_check.failure`
+for the reason. Explicit `tau_grid` vectors remain under the caller's control.
+Use a bounded custom range when a narrow frequency band gives very small
+spacing. This caps memory use without adding information to the spectrum.
 
 ### 3.3 `select_lambda_cv(freq, Z, fit_opts, opts)`
 
@@ -893,6 +899,11 @@ edge of the window, choose a grid that reaches past it (Custom range).
 | `'custom_range'` (Custom range) | log-uniform from `tau_min_s` to `tau_max_s` with about `points_per_decade` nodes per decade; at least 1 per decade and at most 2000 nodes |
 | explicit vector | any strictly monotone positive nodes in s, any number |
 
+A generated grid can have up to 2,000 nodes including both extensions.
+For a denser measurement, use **Custom range** to reduce the number of
+basis nodes while keeping every measured frequency. Explicit vectors are
+under caller control.
+
 **Extending a policy grid without moving its nodes.** The field
 `tau_extension` of a `'reciprocal_frequency'` or `'characteristic_time'`
 policy appends nodes past both ends: a scalar d adds d decades on each side,
@@ -1033,7 +1044,21 @@ not offered: they decay as 1/|x|, so the integral of the real part diverges.
 
 **Display grid.** γ is drawn on `tau_fine`, the basis range widened on each
 side by x_pad/ε in ln τ, where the outermost basis functions have decayed,
-with 10 points per mean basis interval. x_pad depends on the tail of φ:
+with a target of 10 intervals per mean basis spacing. RBFs use at least
+five intervals per full width at half maximum, subject to a cap of 100,000
+uniform samples. `DRTtools:DisplayGridCapped` warns when this cap is active.
+For C0 Matern kernels narrower than half the mean node spacing, the grid
+retains the centres and targets twelve intervals per full width at half
+maximum. If that would exceed 100,000 uniform points, narrow C0 peaks
+use a nonuniform grid with up to 37 samples on each flank. These extra
+samples have a shared budget of 148,000, plus the centres and endpoints.
+Explicit grids over 2,000 nodes can have fewer samples per flank. Very
+large explicit grids fall back to the capped uniform grid plus centres.
+Check area accuracy after a cap warning. Duplicate log times caused by
+finite precision are removed before interpolation.
+For piecewise linear fits, the output also includes every knot and a zero
+immediately outside each end. Use the returned times for integration and
+plotting because the spacing can vary. x_pad depends on the tail of φ.
 
 | `rbf_type` | x_pad | φ(x_pad) |
 |---|---|---|
@@ -1060,8 +1085,10 @@ features but leave ripples between nodes. With `'Shape Factor'`, ε =
 **Piecewise linear** coefficients are the nodal values of γ, and γ is their
 linear interpolant in ln τ, zero outside the first and last node. ε does not
 apply; its FWHM is one node spacing. The forward matrices (`assemble_A`) are
-the exact integrals of the hats; RBF columns use a 2000-node Gauss–Legendre
-rule.
+integrals of the hats. The inverse quadratic basis and other RBFs with
+ε below 0.25 use composite Gauss–Legendre quadrature with panel boundaries
+around both the basis and the Debye transition. The remaining RBFs keep
+the 2000-node rule.
 
 ---
 
@@ -1439,9 +1466,17 @@ Z_H′ = R∞ + A_re·γ_im, each with a band from the posterior and the noise.
   σ_λ grows (the derivative prior switches off) and is flat there to about
   1e-8: the data bound σ_λ from below only, and the starts would stop
   anywhere on this plateau. So a second fit fixes σ_λ at the upper limit of
-  the search and optimizes σ_n and σ_β from the best start; if its NMLL is
-  not higher, it is the result and `sigma_lambda_at_limit` is true, and the
-  identity prior alone regularizes. Otherwise the best start stays.
+  the search and optimizes σ_n and σ_β from the best start. The limit fit
+  wins if it converges and its NMLL is within `1e-9 * max(1, abs(best))`
+  of the best main value or lower. If the first limit fit fails, the code
+  retries from the deterministic starts. If no retry converges, the main fit is retained.
+  If the selected main fit itself has a nonpositive exit flag, the limit
+  comparison is skipped and the flag is preserved. Both cases set
+  `nmll_limit = Inf` and raise `DRTtools:BHTLimitUndetermined`. The GUI
+  identifies the affected part and both export formats record
+  `sigma_lambda_limit_status_re` and `sigma_lambda_limit_status_im`. Read
+  `sigma_lambda_limit_status` in each part (`at_limit`, `interior` or
+  `undetermined`) before interpreting the Boolean `sigma_lambda_at_limit`.
   `DRTtools:BHTNotConverged` warns about a failed optimum and
   `DRTtools:BHTHyperparameterBoundary` about σ_n or σ_β at a bound or σ_λ at
   the lower one, naming which; σ_λ at the upper limit is a result, not a
@@ -1634,7 +1669,7 @@ Each file starts with `# key: value` lines:
 | `first_grid_policy`, `first_grid_tau_min_s`, `first_grid_tau_max_s`, `first_grid_N_tau`, `grid_extension_reason`, `lambda_reselected` | only when `grid_extended` is 1: the first grid, the `reason`, and 1 when λ was selected on the extended grid (0 for a `fit_drt` refit at the same λ). For a BHT, whose hyperparameters are optimized again, `lambda_reselected` is `not applicable (BHT hyperparameters)` |
 | `pinned_peaks` | number of pinned peaks (`fit_bht`: of pinned ends) |
 | `extrapolated_area_fast_ohm`, `extrapolated_area_slow_ohm` | `diagnostics.extrapolated_area` (not for `fit_bht`) |
-| `grid_check` | `not run`, `not needed`, `failed` (the refit failed numerically, `DRTtools:GridCheckFailed`), `ok` or `flagged`. `not needed`: the grid already reaches far enough past the data that the check adds no node and refits nothing (`grid_check.needed` false). When flagged also `grid_check_side` (`fast`, `slow` or `fast and slow`), `grid_check_delta_R_inf_ohm` (`not fitted` without R∞) and `grid_check_rss_ratio` |
+| `grid_check` | `not run`, `not needed`, `failed` (the extension exceeded the node limit or the refit failed numerically, `DRTtools:GridCheckFailed`), `ok` or `flagged`. `not needed`: the grid already reaches far enough past the data that the check adds no node and refits nothing (`grid_check.needed` false). When flagged also `grid_check_side` (`fast`, `slow` or `fast and slow`), `grid_check_delta_R_inf_ohm` (`not fitted` without R∞) and `grid_check_rss_ratio` |
 | `grid_check_peaks_at_new_end` | rows of the check's peak table with `at_new_end`, when a check ran and was needed |
 | `export_grid`, `drt_type` | `fine` or `measurement`, and the display type (DRT export only) |
 | `seed`, `total_draws`, `burn_in`, `interval_probability`, `ess_min`, `chains`, `max_reflections`, `rhat_max` | Bayesian sampling (with `posterior`) |
@@ -2002,7 +2037,7 @@ below −40° at f_min. Options:
   does not report the tail as missing support. A peak pinned at the slow
   end still raises `DRTtools:GridEdgePeak` and sets `suggested_grid`.
 
-DRTtools 2.2.1 has no Warburg or series-capacitance term; fit such
+DRTtools 2.2.2 has no Warburg or series-capacitance term; fit such
 elements with an equivalent-circuit model where they matter.
 
 ### 13.8 What an extended grid does not establish
@@ -2086,6 +2121,10 @@ All identifiers start with `DRTtools:`. Warnings never stop a run.
 | `HMCNotConverged` | warning | largest split R̂ across the sampling chains exceeds 1.05 (section 8.2) |
 | `RejectionNumericalFailure` | error | a rejection proposal or draw exceeded the floating-point range |
 | `HMCInfeasibleDraw` | error | a draw outside the constraints beyond round-off |
+| `BHTLimitUndetermined` | warning | The selected main fit did not converge or every upper-limit attempt failed. Inspect the retained fit and its exit flag. |
+| `DisplayGridCapped` | warning | The uniform grid would exceed 100,000 points. Check the peak sampling and areas (section 5). |
+| `UnverifiedFitUnit` | warning | A native pyDRTtools fitted spectrum has no reliable unit. The reader assumes Ω without scaling. |
+| `FitUnitConflict` | warning | A pyDRTtools unit disagrees with an explicit column label. The column label wins. |
 | `BHTNotConverged`, `BHTHyperparameterBoundary` | warning | BHT optimizer: no convergence, or σ_n or σ_β at a bound or σ_λ at the lower one (σ_λ at the upper limit sets `sigma_lambda_at_limit` instead, section 9.1) |
 | `BHTInductiveDataWithoutL` | warning | `fit_bht` with `inductance = false` on an inductive tail: the highest-frequency points (at least two) have Z″ > 0, the largest above 3 σ_n of the imaginary fit (section 9.1) |
 | `BHTFitFailed` | error | no BHT start reached a finite likelihood, or a posterior that neither the Cholesky nor the QR factorization can compute (a precision that is singular to working precision, as on noise-free data, is computed by QR, section 9.1) |
@@ -2204,9 +2243,9 @@ FWHM coefficient 0.5, τ = 1/f and λ = 1e-3 unless stated otherwise.
   when its name in the header starts with a minus sign: `-Z''`, `-Im(Z)`,
   `-Z_imag`, `-Zimag`, `-Z_im`, `-Zim`, `- Zim`, `-imag`, `minus_Z_imag`
   and `negative_Z_double_prime`, also with a unit (`-Z'' (Ohm)`) and next to
-  a real part named `Z'`. pyDRTtools also takes the minus sign − (U+2212) and
-  "negative" before any of its names of the imaginary column (`−Z''`,
-  `negative_Z_imag`); DRTtools reads these two as signed Z″. DRTtools finds
+  a real part named `Z'`. Both tools accept the mathematical minus sign −
+  (U+2212). Use `-Z_imag` or `−Z″` for portable negative headings.
+  DRTtools finds
   the keywords in any header or comment line before the data (section 2.2),
   pyDRTtools only in the names of the header row. Without a sign (`Z''`,
   `Z_imag`, `Zim`, `imag`) both read signed Z″.
@@ -2240,17 +2279,14 @@ FWHM coefficient 0.5, τ = 1/f and λ = 1e-3 unless stated otherwise.
   files with every value and the unit intact; DRTtools reads them
   with `info.impedance_unit` Ω cm² (`tests/fixtures/area_unit/`).
   The native fitted exports of each program are not an exchange format:
-  - DRTtools reads the native pyDRTtools fitted export (`freq, mu_Z_re,
-    mu_Z_im, Z_re_res, Z_im_res` after key-value lines) by its column
-    names, in Ω. pyDRTtools keeps the impedance unit of that export in the
-    companion file `<name>.metadata.json` (`"impedance_unit"`), not in the
-    CSV, and DRTtools does not read the companion file: an export of data
-    in Ω cm² reads with `info.impedance_unit` Ω, although the values are in
-    Ω cm². The values are right; only the unit label is lost. DRTtools
-    reads the one file it is given: a companion file is a second source of
-    truth that can describe another export (an overwrite in pyDRTtools can
-    leave the CSV and its JSON describing different fits).
-    Write the exchange file from pyDRTtools instead.
+  - For a recognized pyDRTtools fitted spectrum, DRTtools checks
+    `<filename>.metadata.json`, or `metadata.json` for a batch
+    `eis_fit.csv`. When the shared fit information agrees, the companion
+    can supply a missing area unit such as Ω cm². Explicit impedance
+    column units take priority. Without a verifiable unit, DRTtools
+    warns and assumes Ω without scaling. Keep the CSV and its JSON
+    together. Two different fits can have the same identifying settings,
+    so use explicit units in the column headings for archival exchange.
   - pyDRTtools refuses the fitted exports of DRTtools.
   - The DRT export of pyDRTtools (key-value lines, then `L,R,tau,gamma`) is
     not a spectrum; DRTtools refuses it with `DRTtools:NotASpectrum`

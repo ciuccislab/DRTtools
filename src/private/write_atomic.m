@@ -28,6 +28,10 @@ function write_atomic(filename, writer)
     folder = fileparts(filename);
     if isempty(folder)
         folder = pwd;
+    elseif ~isfolder(folder)
+        % Some runtimes fall back to the system temp directory for a
+        % missing folder. Fail before creating or writing any file.
+        error('DRTtools:ExportFailed', 'Cannot write in folder "%s": folder does not exist.', folder);
     end
     temporary = [tempname(folder) '.tmp'];
     % UTF-8 is the default on R2026a+; stated for the reader

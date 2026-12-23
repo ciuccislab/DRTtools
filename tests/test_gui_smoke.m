@@ -20,13 +20,38 @@ function setup(testCase)
     % the .fig stores the panel ShadowColor, which current MATLAB ignores
     testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
         'MATLAB:Uipanel:UnsupportedProperty'));
+    % GUIDE reuses a running instance. Never import into a user's session.
+    existing = findall(groot, 'Type', 'figure');
+    testCase.addTeardown(@() delete(new_figures(existing)));
     fig = DRTtools;
-    testCase.addTeardown(@() delete(findall(groot, 'Type', 'figure')));
+    assertFalse(testCase, any(existing == fig), ...
+        'Save your work and close the open DRTtools window before running GUI tests.');
     callback(fig, 'import_file', fig, file);
     [freq, Z] = read_eis_file(file);
     [freq, Z] = validate_eis(freq, Z);
     testCase.TestData = struct('fig', fig, 'file', file, 'freq', freq, 'Z', Z, ...
+        'existing', existing, ...
         'folder', testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder);
+end
+
+
+function figs = new_figures(existing, varargin)
+    figs = findall(groot, 'Type', 'figure', varargin{:});
+    figs = setdiff(figs, existing(isgraphics(existing)));
+end
+
+
+function figs = suite_figures(testCase, varargin)
+    figs = new_figures(testCase.TestData.existing, varargin{:});
+end
+
+
+function verify_png(testCase, filename)
+    % Decode the entire image so truncated or blank exports cannot pass.
+    assertTrue(testCase, isfile(filename));
+    pixels = imread(filename);
+    verifyGreaterThan(testCase, min(size(pixels, 1), size(pixels, 2)), 1);
+    verifyTrue(testCase, any(pixels ~= pixels(1, 1, :), 'all'), filename);
 end
 
 
@@ -95,6 +120,10 @@ function testLayoutAndTheme(testCase)
     else
         verifyEqual(testCase, column, 3.6 + widest + 0.85 + 0.4, 'AbsTol', 0.01);
     end
+    % Reference positions apply to the full-size .fig. A constrained
+    % MATLAB Online window still has to fit all controls and the plot.
+    window = get(fig, 'Position');
+    compact = window(3) < column + 1.05 + 21.65 || window(4) < 20.5;
     cards = {'uipanel1', 'Settings', [0.4, 12.57, column, 7.59]; ...
         'RBF_option', 'RBF Options', [0.4, 9.90, column, 2.42]; ...
         'uipanel7', 'Run', [0.4, 6.49, column, 3.16]; ...
@@ -104,7 +133,14 @@ function testLayoutAndTheme(testCase)
     for k = 1:size(cards, 1)
         card = h.(cards{k, 1});
         verifyEqual(testCase, get(card, 'Title'), cards{k, 2});
-        verifyEqual(testCase, get(card, 'Position'), cards{k, 3}, 'AbsTol', 0.05);
+        if compact
+            p = get(card, 'Position');
+            verifyEqual(testCase, p(1), cards{k, 3}(1), 'AbsTol', 0.05);
+            verifyGreaterThan(testCase, p(3:4), [0, 0]);
+            verifyLessThanOrEqual(testCase, p(1:2) + p(3:4), window(3:4) + 0.05);
+        else
+            verifyEqual(testCase, get(card, 'Position'), cards{k, 3}, 'AbsTol', 0.05);
+        end
         verifyEqual(testCase, get(card, 'BackgroundColor'), [1, 1, 1]);
     end
     rows = cellfun(@(tag) get(h.(tag), 'Position'), {'pushbutton19', 'imaginary_convention', ...
@@ -118,8 +154,14 @@ function testLayoutAndTheme(testCase)
         tab = h.(tabs{k, 1});
         verifyEqual(testCase, get(tab, 'String'), tabs{k, 2});
         position = get(tab, 'Position');
-        verifyEqual(testCase, position([2, 4]), [19.4, 0.75], 'AbsTol', 0.05);
-        verifyEqual(testCase, position(1), 0.65 + column + (k - 1)*2.42, 'AbsTol', 0.05);
+        if compact
+            verifyGreaterThanOrEqual(testCase, position(3), 2.29);
+            verifyEqual(testCase, position(4), 0.75, 'AbsTol', 0.05);
+            verifyGreaterThan(testCase, position(2), sum(h.panel_drt.Position([2 4])));
+        else
+            verifyEqual(testCase, position([2, 4]), [19.4, 0.75], 'AbsTol', 0.05);
+            verifyEqual(testCase, position(1), 0.65 + column + (k - 1)*2.42, 'AbsTol', 0.05);
+        end
         verifyEqual(testCase, get(tab, 'BackgroundColor'), [0.89, 0.905, 0.925]);
     end
     % filled accent Import and Start buttons, plain Export and Save buttons
@@ -131,7 +173,17 @@ function testLayoutAndTheme(testCase)
         verifyEqual(testCase, get(h.(tag{1}), 'BackgroundColor'), [0.96, 0.965, 0.975]);
     end
     verifyEqual(testCase, get(fig, 'Color'), [0.937, 0.945, 0.957]);
-    verifyEqual(testCase, h.axes_panel_drt.Position([2, 4]), [0.115, 0.715], 'AbsTol', 0.002);
+    if compact
+        verify_layout_fits(testCase, fig, []);
+        for obj = [h.tau_grid_info, h.running_signal, h.operation_progress, h.operation_cancel]
+            verifyGreaterThan(testCase, obj.Position(3:4), [0, 0], obj.Tag);
+        end
+        frame = h.axes_panel_drt.Position;
+        verifyGreaterThan(testCase, frame, [0 0 0.4 0.2]);
+        verifyLessThan(testCase, sum(frame([2 4])), h.operation_progress.Position(2));
+    else
+        verifyEqual(testCase, h.axes_panel_drt.Position([2, 4]), [0.115, 0.715], 'AbsTol', 0.002);
+    end
     % no popup entry is cut off: each fits its control, arrow included
     for tag = {'DRT_type', 'dis_button', 'plot_pop', 'inductance', 'derivative', 'shape', ...
             'selection_mode', 'tau_grid_mode', 'imaginary_convention'}
@@ -153,10 +205,9 @@ function testLayoutAndTheme(testCase)
 
     % screenshot for a manual check of the layout
     drawnow;
-    file = fullfile(tempdir, 'DRTtools_layout.png');
+    file = fullfile(testCase.TestData.folder, 'DRTtools_layout.png');
     exportapp(fig, file);
-    verifyTrue(testCase, isfile(file));
-    fprintf('Layout screenshot: %s\n', file);
+    verify_png(testCase, file);
 end
 
 
@@ -235,20 +286,25 @@ function testWindowResize(testCase)
     resize(fig, [initial(1:2), 1.5*initial(3), 1.3*initial(4)]);
     larger = get(fig, 'Position');
     verifyEqual(testCase, larger(3:4), [1.5, 1.3].*initial(3:4), 'AbsTol', 0.05);
-    verifyEqual(testCase, get(h.panel_drt, 'Position'), plot_card + [0, 0, larger(3:4) - initial(3:4)], ...
-        'AbsTol', 0.05);
+    verify_plot_card(testCase, h, larger);
+    verifyEqual(testCase, h.panel_drt.Position(1:2), plot_card(1:2), 'AbsTol', 0.05);
     for k = 1:numel(cards)
         position = get(h.(cards{k}), 'Position');
         verifyEqual(testCase, position([1, 3, 4]), sidebar(k, [1, 3, 4]), 'AbsTol', 1e-9, cards{k});
         % same distance from the top edge of the window
         verifyEqual(testCase, larger(4) - position(2), initial(4) - sidebar(k, 2), 'AbsTol', 0.05, cards{k});
     end
-    verify_layout_fits(testCase, fig, heights);
-    % the axes keep their margins in cm and grow with the card
+    % Across a change in row count the plot gets back the space freed
+    % by the wrapped controls. Otherwise its margins stay fixed.
     frame = h.axes_panel_drt.Position.*repmat(h.panel_drt.Position(3:4), 1, 2);
     frame_start = layout(strcmp({layout.tag}, 'axes_panel_drt')).position;
-    verifyEqual(testCase, frame(1:2), frame_start(1:2), 'AbsTol', 0.01);
-    verifyEqual(testCase, frame(3:4), frame_start(3:4) + larger(3:4) - initial(3:4), 'AbsTol', 0.05);
+    verifyGreaterThan(testCase, frame(3:4), frame_start(3:4));
+    if (plot_card(3) < 21.4) == (h.panel_drt.Position(3) < 21.4)
+        verifyEqual(testCase, frame(1:2), frame_start(1:2), 'AbsTol', 0.01);
+        growth = h.panel_drt.Position(3:4) - plot_card(3:4);
+        verifyEqual(testCase, frame(3:4), frame_start(3:4) + growth, 'AbsTol', 0.05);
+    end
+    verify_resize_controls(testCase, fig, plot_card, heights);
 
     % back to the start-up size: the start-up layout
     resize(fig, initial);
@@ -272,15 +328,41 @@ function testWindowResize(testCase)
     pause(1);
     drawnow;
     position = get(fig, 'Position');
-    if fig.WindowState == "maximized"
-        verifyGreaterThan(testCase, position(3:4), initial(3:4));
-    end
-    verifyEqual(testCase, h.panel_drt.Position(3:4), position(3:4) - [sidebar_width(fig) + 1.05, 1.8], ...
-        'AbsTol', 0.05);
-    verify_layout_fits(testCase, fig, heights);
+    % The host owns the work area. A virtual desktop can report maximized
+    % at the original size. Check the actual client area and its layout.
+    % Growth of both axes was exercised by the explicit resize above.
+    verifyGreaterThan(testCase, position(3:4), [sidebar_width(fig) + 1.05, 1.8]);
+    verify_plot_card(testCase, h, position);
+    verify_resize_controls(testCase, fig, plot_card, heights);
     fprintf('Maximized: WindowState %s, %.1f x %.1f cm\n', fig.WindowState, position(3:4));
     set(fig, 'WindowState', 'normal');
     drawnow;
+end
+
+
+function verify_plot_card(testCase, h, window)
+    % The last tab is in the bottom row even when the strip wraps.
+    width = window(3) - sidebar_width(h.figure1) - 1.05;
+    height = h.pushbutton36.Position(2) - 0.25 - 0.4;
+    verifyEqual(testCase, h.panel_drt.Position(3:4), [width height], 'AbsTol', 0.05);
+    if width >= 21.4
+        verifyEqual(testCase, height, window(4) - 1.8, 'AbsTol', 0.05);
+    end
+end
+
+
+function verify_resize_controls(testCase, fig, initial_card, heights)
+    h = guidata(fig);
+    if (initial_card(3) < 21.4) ~= (h.panel_drt.Position(3) < 21.4)
+        % Only controls in the plot card can change height when reflowing.
+        controls = findall(fig, 'Type', 'uicontrol');
+        inside = arrayfun(@(c) c.Parent == h.panel_drt, controls);
+        actual = control_heights(fig);
+        verifyTrue(testCase, all(actual(inside) > 0));
+        verifyEqual(testCase, actual(~inside), heights(~inside), 'AbsTol', 0.5);
+        heights = [];
+    end
+    verify_layout_fits(testCase, fig, heights);
 end
 
 
@@ -345,7 +427,7 @@ function testResizeDuringRun(testCase)
     callback(fig, 'bayesian_button_Callback', fig);   % an error here fails the test
     stop(resizer);
     verifyEqual(testCase, resizer.UserData, {'on', 'on'});   % resized while busy; the busy row stayed
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Bayesian Sampling Failed'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Bayesian Sampling Failed'));
     h = guidata(fig);
     verifyEqual(testCase, h.method_tag, 'credit');
     verifyEqual(testCase, h.result.posterior.total_draws, 4000);
@@ -464,7 +546,9 @@ end
 function verify_layout_fits(testCase, fig, heights)
     window = getpixelposition(fig);
     controls = findall(fig, 'Type', 'uicontrol');
-    verifyEqual(testCase, control_heights(fig), heights, 'AbsTol', 0.5);
+    if ~isempty(heights)
+        verifyEqual(testCase, control_heights(fig), heights, 'AbsTol', 0.5);
+    end
     for k = 1:numel(controls)
         position = getpixelposition(controls(k), true);
         parent = get(controls(k), 'Parent');
@@ -534,10 +618,7 @@ function testPlotViewsMatchSpec(testCase)
         'drt_bht', hilbert, 'drt', 1, tau, gamma, {'Mean, from {\itZ}\prime', 'Mean, from {\itZ}\dprime'}
         'drt_peaks', peak, 'drt', 1, tau, gamma, {'DRT', 'Peak 1', 'Peak 2'}
         'scores', hilbert, 'scores', 1, '', 'Score / %', {'Real', 'Imaginary'}};
-    folder = fullfile(tempdir, 'DRTtools_views');
-    if ~isfolder(folder)
-        mkdir(folder);
-    end
+    folder = testCase.TestData.folder;
     for k = 1:size(views, 1)
         [name, result, view, type, x_label, y_label, entries] = views{k, :};
         drttools_plot(result, ax, view, type);
@@ -574,11 +655,12 @@ function testPlotViewsMatchSpec(testCase)
                 verifyEqual(testCase, log10(ax.XLim), round(log10(ax.XLim)), 'AbsTol', 1e-12, name);
                 verifyTrue(testCase, all(startsWith(ax.XTickLabel, '10^{')), name);
         end
-        exportgraphics(ax, fullfile(folder, [name '.png']));
+        imageFile = fullfile(folder, [name '.png']);
+        exportgraphics(ax, imageFile);
+        verify_png(testCase, imageFile);
     end
     drttools_plot(peak, ax, 'drt');
     verifyEqual(testCase, get(findobj(ax, 'Type', 'patch'), 'FaceAlpha'), {0.15; 0.15});
-    fprintf('View screenshots: %s\n', folder);
 end
 
 
@@ -762,7 +844,7 @@ function testLimitsFailedRunsAndStaleResults(testCase)
     verifyEqual(testCase, h.lambda, 1e-2);
     verifySubstring(testCase, get(h.selection_status, 'String'), 'Settings changed');
     verify_enabled(testCase, h, true, false);
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Stale Results'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Stale Results'));
 end
 
 
@@ -783,7 +865,7 @@ function testImportLowersPeakCount(testCase)
     verifySubstring(testCase, get(h.selection_status, 'String'), ...
         'Peak Count lowered to 7 (at most N/3 peaks for 21 frequencies).');
     callback(fig, 'peak_analysis_Callback', fig);
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Invalid Peak Number'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Invalid Peak Number'));
     h = guidata(fig);
     verifyEqual(testCase, h.method_tag, 'peak');
     verifyEqual(testCase, get(h.peak_num, 'String'), '7');
@@ -831,7 +913,7 @@ function testDiscardInductiveDataLowersPeakCount(testCase)
     verifySubstring(testCase, status, 'Discarded 8 inductive row(s).');
     verifySubstring(testCase, status, 'Peak Count lowered to 7 (at most N/3 peaks for 23 frequencies).');
     callback(fig, 'peak_analysis_Callback', fig);
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Invalid Peak Number'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Invalid Peak Number'));
     verifyEqual(testCase, guidata(fig).method_tag, 'peak');
 
     % back to all points: 31 in use, and the count is not raised again
@@ -910,7 +992,7 @@ function testNumberFieldsRefuseCommaAndNonFinite(testCase)
     for entry = {' 2e-3 ', '2e4'}
         set(h.value, 'String', entry{1});
         callback(fig, 'value_Callback', h.value);
-        verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Invalid Numeric Input'));
+        verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Invalid Numeric Input'));
         verifyEqual(testCase, guidata(fig).lambda, str2double(entry{1}));
     end
 
@@ -968,17 +1050,17 @@ function testNumberFieldsRefuseComplexAndHexText(testCase)
                 sprintf('%s "%s"', get(control, 'Tag'), entry{1}));
         end
     end
-    verifyEmpty(testCase, setdiff(findall(groot, 'Type', 'figure'), fig));
+    verifyEmpty(testCase, setdiff(suite_figures(testCase), fig));
 
     % plain decimal numbers are read
     for entry = {'1e-3', '0.001', ' 2E-3 ', '+5e-4', '.5'}
         set(h.value, 'String', entry{1});
         callback(fig, 'value_Callback', h.value);
-        verifyEmpty(testCase, setdiff(findall(groot, 'Type', 'figure'), fig));
+        verifyEmpty(testCase, setdiff(suite_figures(testCase), fig));
         verifyEqual(testCase, guidata(fig).lambda, str2double(entry{1}));
         set(h.coeff, 'String', entry{1});
         callback(fig, 'coeff_Callback', h.coeff);
-        verifyEmpty(testCase, setdiff(findall(groot, 'Type', 'figure'), fig));
+        verifyEmpty(testCase, setdiff(suite_figures(testCase), fig));
         verifyEqual(testCase, guidata(fig).coeff_value, str2double(entry{1}));
     end
 end
@@ -1245,7 +1327,7 @@ function testImaginaryConventionReimport(testCase)
 
     set(h.imaginary_convention, 'Value', 3);
     callback(fig, 'imaginary_convention_Callback', h.imaginary_convention);
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Import Error'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Import Error'));
     h = guidata(fig);
     verifyEqual(testCase, h.Z_0, d.Z, 'AbsTol', 1e-12);
     verifyEqual(testCase, h.Z, d.Z, 'AbsTol', 1e-12);
@@ -1302,7 +1384,7 @@ function testImaginaryConventionConflict(testCase)
     % -Z'' agrees with the header: imported again, and the result is cleared
     set(h.imaginary_convention, 'Value', 3);
     callback(fig, 'imaginary_convention_Callback', h.imaginary_convention);
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Import Error'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Import Error'));
     h = guidata(fig);
     verifyEqual(testCase, {h.import_info.imaginary_convention, h.method_tag}, ...
         {'negative_Z_double_prime', 'none'});
@@ -1321,7 +1403,7 @@ function testImportOfDrtExportRefused(testCase)
     before = guidata(fig);
     callback(fig, 'import_file', fig, export);
     % errordlg also breaks the long path; compare without the line breaks
-    dialog = findall(groot, 'Type', 'figure', 'Name', 'Import Error');
+    dialog = suite_figures(testCase, 'Name', 'Import Error');
     verifyNumElements(testCase, dialog, 1);
     text = cellstr(get(findall(dialog, 'Tag', 'MessageBox'), 'String'));
     verifyEqual(testCase, strrep(strjoin(strtrim(text), ''), ' ', ''), ...
@@ -1365,7 +1447,7 @@ function testCancelBayesianRun(testCase)
     callback(fig, 'bayesian_button_Callback', fig);
     stop(clicker);
     verifyEqual(testCase, clicker.UserData, {'off', 'on'});   % Start disabled, "Running..." shown
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Bayesian Sampling Failed'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Bayesian Sampling Failed'));
     verifySubstring(testCase, get(h.operation_progress, 'String'), 'Bayesian posterior: transition ');
     h = guidata(fig);
     verifyEqual(testCase, h.result, result);
@@ -1404,7 +1486,7 @@ function testClosingWindowDuringRun(testCase)
             stop(closer);
             verifyEqual(testCase, closer.UserData, true, label);   % the window was closed mid-run
             verifyFalse(testCase, isgraphics(fig), label);
-            verifyEmpty(testCase, findall(groot, 'Type', 'figure'), label);   % no dialog
+            verifyEmpty(testCase, suite_figures(testCase), label);   % no dialog
         end
     end
 end
@@ -1470,8 +1552,14 @@ function testSecondCallKeepsWindow(testCase)
         label = sprintf('call %d', call);
         verifyEqual(testCase, DRTtools, fig, label);
         drawnow;
+        % MATLAB Online can briefly offset a full-width window on focus.
+        % Wait for the host to finish placing it, then compare every field.
+        started = tic;
+        while ~isequal(get(fig, 'Position'), before.position) && toc(started) < 5
+            pause(0.05);
+        end
         after = window_state(fig);
-        verifyNumElements(testCase, findall(groot, 'Type', 'figure'), 1, label);
+        verifyNumElements(testCase, suite_figures(testCase), 1, label);
         verifyEqual(testCase, numel(after.controls), numel(before.controls), label);
         verifyEqual(testCase, after.tags, before.tags, label);
         verifyEqual(testCase, after.tag_counts, before.tag_counts, label);
@@ -1509,7 +1597,7 @@ function testSecondCallDuringRun(testCase)
     callback(fig, 'bayesian_button_Callback', fig);   % an error here fails the test
     stop(caller);
     verifyEqual(testCase, caller.UserData, {fig, 'on', count});   % called while busy; the busy row stayed
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Bayesian Sampling Failed'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Bayesian Sampling Failed'));
     h = guidata(fig);
     verifyEqual(testCase, h.method_tag, 'credit');
     verifyEqual(testCase, h.result.posterior.total_draws, 4000);
@@ -1584,8 +1672,11 @@ function verify_exports(testCase, fig, source, opts)
     for extension = {'.fig', '.png'}
         callback(fig, 'save_figure_file', fig, fullfile(folder, ['drt' extension{1}]));
         verifyTrue(testCase, isfile(fullfile(folder, ['drt' extension{1}])));
+        if strcmp(extension{1}, '.png')
+            verify_png(testCase, fullfile(folder, 'drt.png'));
+        end
     end
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Export Error'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Export Error'));
 end
 
 
@@ -1736,8 +1827,8 @@ function testCancelBayesianExtendKeepsTheLambda(testCase)
         h = guidata(fig);
         verifySubstring(testCase, get(h.operation_progress, 'String'), phase{1});
         verifySubstring(testCase, get(h.selection_status, 'String'), 'Run cancelled', phase{1});
-        verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'DRT Fit Failed'));
-        verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Bayesian Sampling Failed'));
+        verifyEmpty(testCase, suite_figures(testCase, 'Name', 'DRT Fit Failed'));
+        verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Bayesian Sampling Failed'));
         % the extend button switched the grid and cleared the result, as for
         % every analysis; the cancelled run changed nothing
         verifyEqual(testCase, h.method_tag, 'none', phase{1});
@@ -1988,7 +2079,7 @@ function testBayesianStartAfterAutomaticRunExportsTheSelection(testCase)
             'rho: ', 'fold_count: ', 'folds: '}
         verifySubstring(testCase, text, ['# ' key{1}]);
     end
-    verifyEmpty(testCase, findall(groot, 'Type', 'figure', 'Name', 'Export Error'));
+    verifyEmpty(testCase, suite_figures(testCase, 'Name', 'Export Error'));
 
     set(h.selection_mode, 'Value', 1);
     callback(fig, 'selection_mode_Callback', h.selection_mode);
@@ -2151,7 +2242,7 @@ end
 
 
 function verify_dialog(testCase, title, message)
-    dialogs = findall(groot, 'Type', 'figure', 'Name', title);
+    dialogs = suite_figures(testCase, 'Name', title);
     verifyNumElements(testCase, dialogs, 1);
     if nargin > 2
         % errordlg wraps the message into lines

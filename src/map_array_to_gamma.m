@@ -41,7 +41,19 @@ function [gamma, tau_eval] = map_array_to_gamma(tau_eval, tau_basis, x, epsilon,
     else
         epsilon = check_number(epsilon, 'epsilon', 'DRTtools:InvalidDRTCoefficients', ...
             'a real finite positive scalar', @(v) isscalar(v) && isfinite(v) && v > 0);
-        gamma = kernel.phi(epsilon*(u - u_basis.'))*x;
+        % Fine grids for narrow kernels can require 100000 rows. Bound
+        % each temporary basis matrix to about 32 MB, even for a single
+        % coefficient vector. Small maps keep their original evaluation.
+        block = max(1, floor(4e6/numel(u_basis)));
+        if numel(u) <= block
+            gamma = kernel.phi(epsilon*(u - u_basis.'))*x;
+        else
+            gamma = zeros(numel(u), size(x, 2));
+            for first = 1:block:numel(u)
+                rows = first:min(first + block - 1, numel(u));
+                gamma(rows, :) = kernel.phi(epsilon*(u(rows) - u_basis.'))*x;
+            end
+        end
     end
 end
 

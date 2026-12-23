@@ -295,6 +295,11 @@ function [post, draws] = sample_drt_posterior(fit, opts)
     tau = [fit.tau_fine(:); 1./(2*pi*fit.freq(:))];
     [mu, lower, upper] = deal(zeros(size(tau)));
     [ess_fine, rhat_fine] = deal(zeros(n_fine, 1));
+    % Compute support in the same blocks. Keeping the whole map of the
+    % unit vectors would require n_fine times d doubles on a refined grid.
+    unit = zeros(numel(fit.x) - 2, d);
+    unit(sub2ind(size(unit), S.' - 2, 1:d)) = 1;
+    support = zeros(n_fine, 1);
     for first = 1:100:numel(tau)
         rows = first:min(first + 99, numel(tau));
         G = map_array_to_gamma(tau(rows), fit.tau_basis, draws(3:end, :), ...
@@ -306,15 +311,16 @@ function [post, draws] = sample_drt_posterior(fit, opts)
         on_fine = rows <= n_fine;
         ess_fine(rows(on_fine)) = effective_sample_size(G(on_fine, diagnostic), M);
         rhat_fine(rows(on_fine)) = split_rhat(G(on_fine, diagnostic), M);
+        if any(on_fine)
+            fine_rows = rows(on_fine);
+            support(fine_rows) = max(abs(map_array_to_gamma(tau(fine_rows), ...
+                fit.tau_basis, unit, fit.epsilon, fit.rbf_type)), [], 2);
+        end
     end
     % ESS and R-hat over the sampled coefficients and the grid nodes the
     % sampled basis functions reach. Nodes without support (Gaussian tails
     % below eps of the peak weight, PWL outside tau_basis) are zero in every
     % draw and are left out; a coefficient that never moved keeps ESS = 1.
-    unit = zeros(numel(fit.x) - 2, d);
-    unit(sub2ind(size(unit), S.' - 2, 1:d)) = 1;
-    support = max(abs(map_array_to_gamma(fit.tau_fine(:), fit.tau_basis, unit, ...
-        fit.epsilon, fit.rbf_type)), [], 2);
     reached = support > eps*max(support);
     ess = [effective_sample_size(draws(S, diagnostic), M); ess_fine(reached)];
     rhat = [split_rhat(draws(S, diagnostic), M); rhat_fine(reached)];

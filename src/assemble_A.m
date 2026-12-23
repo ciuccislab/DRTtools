@@ -12,7 +12,7 @@ function [A_re, A_im] = assemble_A(freq, tau_basis, epsilon, rbf_type)
 %   R_inf are returned as zeros; the caller sets A_re(:,2) = 1
 %   and, when the inductance is fitted, A_im(:,1) = omega.
 %
-%   RBF columns, phi_m(u) = phi(EPSILON*(u - ln tau_m)), use a fixed-node
+%   RBF columns, phi_m(u) = phi(EPSILON*(u - ln tau_m)), use a composite
 %   Gauss-Legendre rule on the whole line. Piecewise-linear columns are hat
 %   functions on the nodes ln(TAU_BASIS) and are integrated element by
 %   element; EPSILON is not used for them.
@@ -83,19 +83,17 @@ function [G_re, G_im] = rbf_columns(log_omega_tau, epsilon, kernel)
 % Substituting u = ln tau_m + z/epsilon gives (1/epsilon) * int phi(z)
 % K(ln(omega*tau_m) + z/epsilon) dz. phi is negligible past its tail bound,
 % so [-T, 0] and [0, T] each get 1000 Gauss-Legendre nodes; the split puts
-% the C0 Matern cusp on a panel edge. The algebraic Inverse quadratic tail
-% is mapped by z = tan(theta) on (-pi/2, pi/2), where phi(z) dz = d(theta).
-    [x, w] = gauss_legendre_1000();
-    if isfinite(kernel.tail_bound)
-        T = kernel.tail_bound;
-        z = [(x - 1)*T/2; (x + 1)*T/2];
-        w = [w; w]*T/2;
-        w = w.*kernel.phi(z);
-    else
-        theta = [(x - 1)*pi/4; (x + 1)*pi/4];
-        z = tan(theta);
-        w = [w; w]*pi/4;
+% the C0 Matern cusp on a panel edge. For very broad bases in ln(tau)
+% and for algebraic tails, use panels that resolve both scales instead.
+    if epsilon < 0.25 || ~isfinite(kernel.tail_bound)
+        [G_re, G_im] = panel_columns(log_omega_tau, epsilon, kernel);
+        return
     end
+    [x, w] = gauss_legendre_1000();
+    T = kernel.tail_bound;
+    z = [(x - 1)*T/2; (x + 1)*T/2];
+    w = [w; w]*T/2;
+    w = w.*kernel.phi(z);
     G_re = zeros(size(log_omega_tau));
     G_im = G_re;
     for k = 1:numel(z)
@@ -105,6 +103,71 @@ function [G_re, G_im] = rbf_columns(log_omega_tau, epsilon, kernel)
     end
     G_re = G_re/epsilon;
     G_im = G_im/epsilon;
+end
+
+
+function [re, im] = panel_columns(s, epsilon, kernel)
+% In z = epsilon*ln(tau/tau_m), the basis is centred at zero with
+% width O(1) and the Debye transition at -epsilon*s has width O(epsilon).
+% Split around both, including the Matern cusp. A single rule on the full
+% basis can miss the entire imaginary response. Process blocks of entries
+% to keep temporary array sizes independent of the size of the fit.
+    persistent t w
+    if isempty(t)
+        k = (1:31).';
+        b = k./sqrt(4*k.^2 - 1);
+        [V, D] = eig(diag(b, 1) + diag(b, -1), 'vector');
+        [x, order] = sort(D);
+        t = (1 + x.')/2;
+        w = V(1, order).^2;
+    end
+    algebraic = isinf(kernel.tail_bound);
+    if ~isfinite(1/epsilon) || epsilon > realmax/1600
+        error('DRTtools:InvalidEpsilon', 'epsilon is outside the finite quadrature range.');
+    end
+    if algebraic
+        % |s| < 1500 for positive finite double frequencies and times.
+        % Past the last panel the Debye factors differ from their limits
+        % by at most exp(-80). Integrate the remaining real tail exactly.
+        T = max(1, 1600*epsilon);
+        radii = 4.^(0:floor(log(T)/log(4)));
+        radii = [radii(radii < T), T];
+    else
+        T = kernel.tail_bound;
+        radii = [2, 6, 16, T];
+        radii = [radii(radii < T), T];
+    end
+    basis = [-fliplr(radii), 0, radii];
+    offsets = [-80 -20 -5 -1 0 1 5 20 80];
+    re = zeros(size(s));
+    im = re;
+    for first = 1:2048:numel(s)
+        rows = first:min(first + 2047, numel(s));
+        a = reshape(s(rows), [], 1);
+        debye = min(T, max(-T, (offsets - a)*epsilon));
+        edges = sort([repmat(basis, numel(a), 1), debye], 2);
+        r = zeros(size(a));
+        if algebraic
+            r(:) = atan(1/T);
+        end
+        q = zeros(size(a));
+        for p = 1:size(edges, 2)-1
+            width = edges(:, p+1) - edges(:, p);
+            if ~any(width)
+                continue
+            end
+            z = edges(:, p) + width.*t;
+            [real_part, imag_part] = debye_factors(a + z/epsilon);
+            weight = kernel.phi(z).*w;
+            r = r + width.*sum(weight.*real_part, 2);
+            q = q + width.*sum(weight.*imag_part, 2);
+        end
+        re(rows) = r/epsilon;
+        im(rows) = q/epsilon;
+    end
+    if any(~isfinite(re(:))) || any(~isfinite(im(:)))
+        error('DRTtools:InvalidEpsilon', 'The forward integral is not finite at this epsilon.');
+    end
 end
 
 

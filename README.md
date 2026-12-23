@@ -1,6 +1,6 @@
 # DRTtools
 
-**Version 2.2.1**
+**Version 2.2.2**
 
 DRTtools is an open-source MATLAB toolbox that computes the distribution of
 relaxation times (DRT) from electrochemical impedance spectroscopy (EIS) data.
@@ -17,6 +17,13 @@ hats), and offers:
   whether a spectrum obeys the Kramers–Kronig relations;
 - Gaussian peak deconvolution of the DRT;
 - a GUI, and the same computations as scriptable functions.
+
+## Changes in 2.2.2
+
+This maintenance release improves impedance-unit parsing, narrow-peak
+sampling, numerical integration and BHT diagnostics. The default model
+and regularization settings are unchanged. See the [release notes](CHANGELOG.md)
+for changes affecting large grids, file exchange and result interpretation.
 
 ## Install
 
@@ -90,8 +97,8 @@ the τ-grid row with the grid margins. The
 
 ## Documentation
 
-- [User manual (PDF)](docs/DRTtools_2.2.1_User_Manual.pdf): the user manual of
-  the 2.2.1 release. [LaTeX sources and build instructions](docs/latex/README.md).
+- [User manual (PDF)](docs/DRTtools_2.2.2_User_Manual.pdf): the user manual of
+  the 2.2.2 release. [LaTeX sources and build instructions](docs/latex/README.md).
 - [User guide](docs/USER_GUIDE.md): the GUI, every option, the τ grid, kernels,
   penalties, weighting, Bayesian bands, BHT, peaks, display types, the export
   format, and grid edges and low-frequency tails.
@@ -174,6 +181,10 @@ Report problems and questions as issues at
 data; a synthetic spectrum that shows the problem is best.
 
 ## Tests
+
+Run these in a fresh MATLAB desktop session with no DRTtools window open.
+The GUI tests open figures and decode exported PNGs. The exclusive file-lock
+check uses Windows and is marked incomplete on other platforms.
 
 ```matlab
 cd tests, run_all_tests          % run_all_tests(true) also runs the slow tests

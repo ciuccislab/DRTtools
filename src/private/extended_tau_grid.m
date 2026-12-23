@@ -27,14 +27,15 @@ function policy = extended_tau_grid(freq, tau_basis, side)
         high = max(high, window(2))*10;
     end
     density = max(1, density);
-    capped = min(density, floor(1999/log10(high/low)));
+    limit = tau_node_limit();
+    capped = min(density, floor((limit - 1)/log10(high/low)));
     values = str2double(compose('%.4g', [low, high, capped]));
     % node count as MAKE_TAU_GRID computes it
     decades = log10(values(2)) - log10(values(1));
     nodes = @(d) round(decades*d) + 1;
-    if nodes(values(3)) > 2000
-        d = floor_4g(min(density, floor(1999/decades)));
-        while nodes(d) > 2000
+    if nodes(values(3)) > limit
+        d = floor_4g(min(density, floor((limit - 1)/decades)));
+        while nodes(d) > limit
             d = floor_4g(d - 10^(floor(log10(d)) - 3));
         end
         values(3) = d;

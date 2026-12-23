@@ -107,13 +107,19 @@ function result = fit_bht(freq, Z, opts)
 %   The starts are a Halton sequence within +-4.8 decades of data-derived
 %   RMS scales; FMINUNC works on tanh-bounded log-hyperparameters within +-6
 %   decades of the scales, and the start with the lowest negative log
-%   marginal likelihood (NMLL) wins; a start whose NMLL is not finite counts
-%   as failed, and any other error of the optimizer is raised. A second fit
-%   then fixes sigma_lambda at the upper limit of the search and optimizes
-%   sigma_n and sigma_beta from the best start; if its NMLL is not higher,
-%   it is the result and sigma_lambda_at_limit is true: the data do not
-%   bound sigma_lambda from above (the NMLL is flat toward large
-%   sigma_lambda), and the identity prior alone regularizes. Warnings: DRTtools:BHTNotConverged (exitflag
+%   marginal likelihood (NMLL) wins. An undefined initial objective or
+%   derivative, or a nonfinite result, fails that start. Other optimizer
+%   errors propagate. If the winner converged, a second fit fixes
+%   sigma_lambda at the upper limit of the search and optimizes sigma_n
+%   and sigma_beta from the winner.
+%   If it fails, all original starts are tried at the limit. The best
+%   converged limit fit wins if its NMLL is no higher than the winner's
+%   within 1e-9 * max(1, abs(NMLL)). Then sigma_lambda_at_limit is true:
+%   the data do not bound sigma_lambda from above and the identity prior
+%   alone regularizes. If the winner did not converge or no limit fit
+%   converges, the original winner and its exitflag are kept and
+%   DRTtools:BHTLimitUndetermined warns that the comparison is unavailable.
+%   Other warnings: DRTtools:BHTNotConverged (exitflag
 %   <= 0) and DRTtools:BHTHyperparameterBoundary, which names sigma_n or
 %   sigma_beta at a bound or sigma_lambda at the lower one (not
 %   sigma_lambda at the limit).
@@ -140,7 +146,9 @@ function result = fit_bht(freq, Z, opts)
 %                    Sigma_gamma ([nuisance; gamma]), mu_Z, Sigma_Z,
 %                    mu_Z_DRT, Sigma_Z_DRT, mu_Z_H, Sigma_Z_H,
 %                    nuisance_count, nmll (of the fit returned),
-%                    nmll_starts, exitflag, at_bound, sigma_lambda_at_limit
+%                    nmll_starts, exitflag, at_bound, sigma_lambda_at_limit,
+%                    sigma_lambda_limit_status ('at_limit', 'interior' or
+%                    'undetermined'), nmll_limit (Inf when undetermined)
 %     out_scores     EIS_SCORE scores
 %     sigma_n_*, sigma_beta_*, sigma_lambda_*, lambda_identity_* =
 %                    (sigma_n/sigma_beta)^2, lambda_derivative_*,
@@ -533,19 +541,11 @@ function out = fit_component(b, B, G, G_H, M, opts, label, starts_done)
     raw = zeros(3, opts.max_attempts);
     exitflags = zeros(opts.max_attempts, 1);
     for j = 1:opts.max_attempts
-        try
-            [raw(:, j), nmll_starts(j), exitflags(j)] = fminunc(objective, ...
-                atanh(starts(:, j)), solver);
-        catch err
-            if ~numerical_failure(err)
-                rethrow(err);
-            end
-            nmll_starts(j) = Inf;   % the start could not be evaluated
-        end
+        [raw(:, j), nmll_starts(j), exitflags(j)] = solve_start(objective, ...
+            atanh(starts(:, j)), solver);
         report_progress(opts.progress_fn, starts_done + j, 2*opts.max_attempts, ...
             sprintf('%s part, start %d/%d', label, j, opts.max_attempts));
     end
-    nmll_starts(~isfinite(nmll_starts)) = Inf;
     [best, j] = min(nmll_starts);
     if ~isfinite(best)
         error('DRTtools:BHTFitFailed', ['No BHT %s start reached a finite marginal ' ...
@@ -557,22 +557,48 @@ function out = fit_component(b, B, G, G_H, M, opts, label, starts_done)
     % Where the data bound sigma_lambda from below only, the NMLL keeps
     % falling toward the upper limit and is flat there, so the starts stop
     % anywhere on the plateau. Fit at the limit with sigma_n and sigma_beta
-    % free; if it is as good, it is the result.
-    limit = @(r) nmll([log_scale(1:2) + h*tanh(r); log_scale(3) + h], y, X, XtX, Xty, P0, P1);
-    try
-        [raw_limit, nmll_limit, exitflag_limit] = fminunc(limit, raw(1:2, j), solver);
-    catch err
-        if ~numerical_failure(err)
-            rethrow(err);
+    % free. A constrained fit cannot establish a plateau when the main
+    % search has not converged, even if it improves on the main NMLL.
+    nmll_limit = Inf;
+    if exitflag > 0
+        limit = @(r) nmll([log_scale(1:2) + h*tanh(r); log_scale(3) + h], ...
+            y, X, XtX, Xty, P0, P1);
+        [raw_limit, nmll_limit, exitflag_limit] = solve_start(limit, raw(1:2, j), solver);
+        if exitflag_limit <= 0
+            % A finite solution of the three-variable problem can start the
+            % limit fit where a finite-difference derivative is undefined.
+            % Compare all converged retries, retaining the first on a tie.
+            nmll_limit = Inf;
+            for i = 1:opts.max_attempts
+                [x, value, flag] = solve_start(limit, atanh(starts(1:2, i)), solver);
+                if flag > 0 && value < nmll_limit
+                    raw_limit = x;
+                    nmll_limit = value;
+                    exitflag_limit = flag;
+                end
+            end
         end
-        nmll_limit = Inf;   % the limit could not be evaluated
     end
-    sigma_lambda_at_limit = isfinite(nmll_limit) && nmll_limit <= best;
-    if sigma_lambda_at_limit
+    % Match pyDRTtools' relative tie rule. Roundoff on a flat plateau
+    % can otherwise change the verdict when only R_inf changes.
+    if ~isfinite(nmll_limit)
+        limit_status = 'undetermined';
+        if exitflag <= 0
+            reason = 'the main search did not converge';
+        else
+            reason = 'the upper-limit fit failed from every start';
+        end
+        warning('DRTtools:BHTLimitUndetermined', ['The BHT %s sigma_lambda upper ' ...
+            'limit is undetermined because %s. The original fit is kept.'], label, reason);
+    elseif nmll_limit <= best + 1e-9*max(1, abs(best))
+        limit_status = 'at_limit';
         log_ratio = [h*tanh(raw_limit); h];
         best = nmll_limit;
         exitflag = exitflag_limit;
+    else
+        limit_status = 'interior';
     end
+    sigma_lambda_at_limit = strcmp(limit_status, 'at_limit');
     if exitflag <= 0
         warning('DRTtools:BHTNotConverged', ['The BHT %s hyperparameter search did ' ...
             'not converge (fminunc exitflag %d).'], label, exitflag);
@@ -616,7 +642,28 @@ function out = fit_component(b, B, G, G_H, M, opts, label, starts_done)
         'mu_Z_H', G_H*mu(g), 'Sigma_Z_H', G_H*Sigma(g, g)*G_H', ...
         'nuisance_count', k, 'nmll', best, 'nmll_starts', nmll_starts, ...
         'exitflag', exitflag, 'at_bound', at_bound, ...
-        'sigma_lambda_at_limit', sigma_lambda_at_limit);
+        'sigma_lambda_at_limit', sigma_lambda_at_limit, ...
+        'sigma_lambda_limit_status', limit_status, 'nmll_limit', nmll_limit);
+end
+
+
+function [x, value, flag] = solve_start(objective, x0, solver)
+% An undefined central difference at x0 is specific to this start. Keep
+% the exception list local to fminunc and propagate other errors.
+    try
+        [x, value, flag] = fminunc(objective, x0, solver);
+    catch err
+        if ~numerical_failure(err) && ~strcmp(err.identifier, 'optim:fminusub:DerivUndefAtX0')
+            rethrow(err);
+        end
+        x = x0;
+        value = Inf;
+        flag = 0;
+    end
+    if ~isfinite(value) || any(~isfinite(x))
+        value = Inf;
+        flag = 0;
+    end
 end
 
 

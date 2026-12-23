@@ -7,6 +7,7 @@ function [freq, Z, info] = read_eis_file(filename, opts)
 %   Text files (.txt, .csv or any other extension) hold one point per line.
 %   Columns are separated by commas, semicolons, tabs or spaces; a comma is
 %   read as a decimal separator only when it is not the column separator.
+%   U+2212 counts as a minus sign in numbers, exponents and headings.
 %   The data are the rows of at least three numbers at the end of the file,
 %   in the format (comma; blanks with a decimal point or comma; semicolon
 %   with a decimal comma or point) that reads the most such rows; every text
@@ -25,7 +26,7 @@ function [freq, Z, info] = read_eis_file(filename, opts)
 %   data (over blank-separated data, at its tabs, commas or semicolons if it
 %   has them). Each name is compared in lower case, without quotes, a trailing
 %   unit ("(Hz)", "[Ohm]", "/ Hz", "_hz", "_ohm", "_ohms") or a leading sign
-%   ("-", "minus", "negative"), with
+%   ("-", U+2212, "minus", "negative"), with
 %     frequency  freq, frequency, f, omega, U+03C9 (omega), angular_frequency,
 %                angular frequency, observation_frequency
 %     Z'         real, zreal, z', z_re, zre, z_prime, zprime, z_real, re(z),
@@ -59,10 +60,10 @@ function [freq, Z, info] = read_eis_file(filename, opts)
 %   DRTtools:UnsupportedFrequencyUnit: DRTtools reads Hz and rad/s only. The
 %   units of the Z' and Z'' columns name no frequency unit.
 %
-%   Impedance units are read as pyDRTtools reads them: at the end of a
+%   Impedance units are read at the end of a
 %   recognized Z' or Z'' name, in brackets, after a slash or as the suffix
 %   _ohm, _ohms or a prefixed ohm ("Z' / Ohm", "Zreal (mOhm)", "Z'' [Ohm
-%   cm^2]", "z_im_kohm"); a name that is one as written ("Re(Z)") has none.
+%   cm^2]", "z_im_kohm", "Zreal_nOhm"). A name such as "Re(Z)" has none.
 %   A unit is the ohm (ohm, ohms, Omega, U+03A9, U+2126) with an optional SI
 %   prefix (y z a f p n u m c k M G T; m and M apart, K is k) and an optional
 %   area (cm^2, mm^2, m^2). A prefixed unit is CONVERTED to ohm, or to ohm
@@ -75,7 +76,7 @@ function [freq, Z, info] = read_eis_file(filename, opts)
 %   raises DRTtools:UnsupportedImpedanceUnit. INFO.impedance_unit is the
 %   unit of the returned values (U+03A9, or U+03A9 and the area) and
 %   INFO.impedance_unit_source the unit of the file ('k' U+03A9, ...; '' when
-%   no column names one). The GUI labels impedances in INFO.impedance_unit
+%   no unit is given). The GUI labels impedances in INFO.impedance_unit
 %   (the ohm, or the ohm times the area), and so does DRTTOOLS_PLOT when it
 %   is given the unit (option impedance_unit, or RESULT.import_info); the
 %   column names of exports keep the suffix _ohm, and the values are in the
@@ -98,7 +99,7 @@ function [freq, Z, info] = read_eis_file(filename, opts)
 %   unit anywhere in the row.
 %
 %   Z' (one prime) names the real part and Z'' the imaginary part, written
-%   with two apostrophes, a double quote or the double prime character; Z'
+%   with two apostrophes, a double quote, U+2033 or two U+2032 characters. Z'
 %   and -Z' name no convention, nor do Z_imag, Zim and imag without a minus
 %   sign. The hyphen in Z-imag is not a minus sign. Comment lines count as
 %   header lines, except in a file with a "# software_version:" comment line
@@ -113,10 +114,20 @@ function [freq, Z, info] = read_eis_file(filename, opts)
 %   So does any other text file whose column-name row names every data
 %   column with a DRT-table name only, L, R, tau or gamma (with or without a
 %   unit), at least one of them tau or gamma: a DRT table such as the DRT
-%   export of pyDRTtools (columns L, R, tau, gamma). A column with any
-%   other name keeps the file a spectrum, so a spectrum with a tau column
+%   export of pyDRTtools (columns L, R, tau, gamma). The Bayesian DRT, BHT
+%   branch diagnostics and peak tables of pyDRTtools are also rejected by
+%   their full column names. A spectrum with a tau column
 %   beside columns whose names DRTtools does not recognise ("Freq. (Hz),
 %   Re (Ohm), Im (Ohm), Tau (s)") is read by position.
+%
+%   For the five- or nine-column fit export of pyDRTtools only, the unit
+%   comes from <filename>.metadata.json (or metadata.json beside a batch
+%   eis_fit.csv) when its lambda selection or BHT scores match the table.
+%   These checks cannot distinguish two runs with identical settings and
+%   matching diagnostics. Explicit column units take precedence and a
+%   conflict warns with DRTtools:FitUnitConflict. With neither a column
+%   unit nor matching metadata, DRTtools:UnverifiedFitUnit warns that the
+%   values are labelled as ohm with an empty impedance_unit_source.
 %
 %   Rows with a non-finite or non-positive frequency (placeholder rows such
 %   as NaN,NaN,NaN) are dropped; Z' and Z'' must be finite on the rows that
@@ -217,13 +228,16 @@ function [data, units, signs, columns, ambiguity, impedance] = read_text(filenam
 % share ('' if neither names one); different units raise
 % DRTtools:ImpedanceUnitMismatch. In a DRTtools export with a
 % '# impedance_unit:' line that line gives the unit (EXPORT_IMPEDANCE_UNIT).
-% A column-name row that names tau or gamma and no frequency raises
-% DRTtools:NotASpectrum (CHECK_NOT_DRT_TABLE).
+% CHECK_NOT_DRT_TABLE rejects known DRT tables before positional import.
 
     txt = fileread(filename);
-    if startsWith(txt, char(65279))
-        txt(1) = [];
+    bom = char(65279);
+    if startsWith(txt, bom)
+        txt(1:numel(bom)) = [];
     end
+    % Normalize before finding the first row: a U+2212 in that row would
+    % otherwise make it look like a heading, hiding the real column units.
+    txt = strrep(txt, char(8722), '-');
     lines = strtrim(regexp(txt, '\r\n|\n|\r', 'split'));
     % blank lines, lines of delimiters only (",,") and comment lines
     is_skip = cellfun(@isempty, lines) | ...
@@ -266,6 +280,15 @@ function [data, units, signs, columns, ambiguity, impedance] = read_text(filenam
     if is_export
         check_spectrum_export(filename, lines(header));
     end
+    fields = {};
+    if ~isempty(header)
+        fields = header_fields(lines{header}, formats{k, 1}, width(k, first));
+        if ~is_export
+            % A peak companion has two tables. Recognize the first header
+            % before the second one can be mistaken for a malformed row.
+            check_not_drt_table(filename, fields, width(k, first));
+        end
+    end
     bad = find(is_data & ~is_row(k, :), 1);
     if ~isempty(bad) && ~is_numeric(bad)
         error('DRTtools:MalformedTextInput', ['Line %d is not numeric but lies ' ...
@@ -295,14 +318,6 @@ function [data, units, signs, columns, ambiguity, impedance] = read_text(filenam
     described(header) = false;
     units = header_conventions(lines(described), false);
 
-    if isempty(header)
-        fields = {};
-    else
-        fields = header_fields(lines{header}, formats{k, 1}, widths(1));
-    end
-    if ~is_export
-        check_not_drt_table(filename, fields, widths(1));
-    end
     [columns, ambiguity] = named_columns(fields);
     impedance = struct('factor', 1, 'unit', char(937), 'source', '');
     if ~isempty(fields)
@@ -313,6 +328,10 @@ function [data, units, signs, columns, ambiguity, impedance] = read_text(filenam
                 shared_impedance_unit(fields, columns);
             if is_export
                 impedance = export_impedance_unit(filename, lines, fields, columns, ...
+                    impedance);
+            elseif isequal(columns, 1:3) && numel(fields) == widths(1) && ...
+                    any(widths(1) == [5 9])
+                impedance = py_fit_impedance(filename, fields, lines(rest(rest < header)), ...
                     impedance);
             end
         end
@@ -381,23 +400,32 @@ end
 
 
 function check_not_drt_table(filename, fields, width)
-% A text file whose column-name row FIELDS (HEADER_FIELDS) names each of the
-% WIDTH data columns with a name of a DRT table only, L, R, tau or gamma
-% (with or without a unit: tau_s, tau (s), U+03C4, gamma_ohm, U+03B3, R
-% (Ohm), ...), and at least one of them tau or gamma, is a DRT table, not a
-% spectrum: the pyDRTtools DRT export (key-value lines L, R, ..., then the
-% columns L, R, tau, gamma). It raises DRTtools:NotASpectrum instead of
-% reading the first columns as frequency, Z' and Z''. Any other name, such
-% as a frequency column DRTtools does not recognise ("Freq. (Hz)", "Fr"),
-% keeps the file a spectrum: a spectrum may carry a tau column besides its
-% frequency, Z' and Z''. So does a title line with
-% another number of fields than the data have columns.
+% Reject known pyDRTtools tables and headers consisting entirely of L, R,
+% tau and gamma (at least one tau or gamma, with or without units). Leave
+% other headers alone. For instance, a spectrum may have an unrecognised
+% frequency label ("Freq. (Hz)", "Fr") and a supplementary tau column.
 
     fields = cellfun(@strtrim, fields, 'UniformOutput', false);
-    if numel(fields) ~= width || any(cellfun(@column_kind, fields) > 0)
+    if width < 2 || numel(fields) ~= width || any(cellfun(@column_kind, fields) > 0)
         return
     end
-    names = regexprep(lower(cellfun(@unquote, fields, 'UniformOutput', false)), ...
+    % Only complete export signatures count. A tau column or an extra
+    % column called Mean in an EIS file is not enough.
+    names = lower(cellfun(@unquote, fields, 'UniformOutput', false));
+    if isequal(names, {'tau', 'map', 'mean', 'upperbound', 'lowerbound'}) || ...
+            isequal(names, {'tau_s', 'bht_real_branch_coeff_diagnostic', ...
+            'bht_imag_branch_coeff_diagnostic'}) || ...
+            isequal(names, {'tau', 'gamma', 'gamma_fit_tot'}) || ...
+            isequal(names, {'peak_number', 'peak_height_ohm', 'mu_ln_tau', ...
+            'sigma_ln_tau', 'tau_peak_s', 'characteristic_frequency_peak_hz', ...
+            'peak_area_ohm'}) || ...
+            (strcmp(names{1}, 'tau_s') && all(~cellfun(@isempty, ...
+            regexp(names(2:end), '^gaussian_[0-9]+$', 'once'))))
+        error('DRTtools:NotASpectrum', ['"%s" contains pyDRTtools results ' ...
+            '(columns %s, %s, ...). Import the measured spectrum or a fitted-EIS ' ...
+            'export.'], filename, fields{1:2});
+    end
+    names = regexprep(names, ...
         '\s*(_s|_ohm|_h|\([^()]*\)|\[[^\[\]]*\]|/.*)$', '');
     drt = {'tau', char(964), 'gamma', char(947)};
     if ~all(ismember(names, [drt, {'l', 'r'}])) || ~any(ismember(names, drt))
@@ -411,6 +439,115 @@ function check_not_drt_table(filename, fields, width)
         'spectrum: its columns are named L, R, tau or gamma only, as in the DRT ' ...
         'export of pyDRTtools. Import the measured data, or a fitted-EIS export.'], ...
         filename, strjoin(shown, ', '));
+end
+
+
+function impedance = py_fit_impedance(filename, fields, preamble, impedance)
+% pyDRTtools.io.eis_table writes already converted values. Check its full
+% fit header before consulting another file. A portable three-column file,
+% for example, must never take its unit from a JSON file in the same folder.
+
+    names = lower(cellfun(@unquote, fields, 'UniformOutput', false));
+    bht = isequal(names(4:end), {'mu_h_re', 'mu_h_im', 'z_h_re_band', ...
+        'z_h_im_band', 'z_h_re_res', 'z_h_im_res'});
+    if ~(bht || isequal(names(4:end), {'z_re_res', 'z_im_res'})) || ...
+            ~strcmp(names{1}, 'freq') || ...
+            ~startsWith(names{2}, 'mu_z_re') || column_kind(fields{2}) ~= 2 || ...
+            ~startsWith(names{3}, 'mu_z_im') || column_kind(fields{3}) ~= 3
+        return
+    end
+    path = [filename '.metadata.json'];
+    [folder, base, ext] = fileparts(filename);
+    batch = ~isfile(path) && strcmp([base ext], 'eis_fit.csv');
+    if batch
+        path = fullfile(folder, 'metadata.json');
+    end
+    unit = matching_fit_unit(path, preamble, bht, batch);
+    if isempty(unit)
+        if isempty(impedance.source)
+            warning('DRTtools:UnverifiedFitUnit', ['Cannot verify the unit of "%s" ' ...
+                'from "%s". Assuming ohm without scaling. Check the companion file ' ...
+                'or specify the unit in both impedance column names.'], filename, path);
+        end
+    elseif isempty(impedance.source)
+        impedance = unit;
+    elseif ~strcmp(impedance.source, unit.source)
+        warning('DRTtools:FitUnitConflict', ['The columns of "%s" give %s, but "%s" ' ...
+            'gives %s. Using the column unit %s.'], filename, impedance.source, ...
+            path, unit.source, impedance.source);
+    end
+end
+
+
+function unit = matching_fit_unit(path, preamble, bht, batch)
+% Compare the fields shared by the table and pyDRTtools.io.export_metadata.
+% The format supplies no unique run ID. A missing, incomplete or stale
+% companion must not change a spectrum's values or supply an unchecked unit.
+
+    unit = [];
+    if ~isfile(path) || (bht && numel(preamble) ~= 10) || ...
+            (~bht && numel(preamble) ~= 3)
+        return
+    end
+    rows = regexp(preamble, '[,\t]', 'split');
+    try
+        meta = jsondecode(fileread(path));
+        if ~isscalar(meta) || ~ischar(meta.package_version) || ...
+                isempty(meta.package_version) || ~ischar(meta.impedance_unit) || ...
+                ~ischar(meta.method) || ((batch || isfield(meta, 'status')) && ...
+                ~isequal(meta.status, 'succeeded'))
+            return
+        end
+        if bht
+            if ~isequal(meta.method, 'bht_consistency') || ...
+                    ~isequal(meta.diagnostics.status, 'ok') || ...
+                    ~isequal(rows{1}(1:2), {'bht_status', 'ok'}) || ...
+                    ~strcmp(rows{2}{1}, 'bht_message')
+                return
+            end
+            keys = {'s_res_re', 's_res_im', 's_mu_re', 's_mu_im', ...
+                's_HD_re', 's_HD_im', 's_JSD_re', 's_JSD_im'};
+            for k = 1:numel(keys)
+                row = rows{k + 2};
+                count = 1;
+                if k <= 2
+                    count = 3;  % three band fractions for each residual
+                end
+                if ~strcmp(row{1}, keys{k}) || ~fit_numbers_match( ...
+                        str2double(row(2:1+count)), meta.diagnostics.scores.(keys{k}))
+                    return
+                end
+            end
+        else
+            selection = meta.diagnostics.lambda_selection;
+            if ~ismember(meta.method, {'simple', 'bayesian', 'peak_analysis'}) || ...
+                    ~isequal(rows{1}(1:2), {'lambda_selection_requested_method', ...
+                    selection.requested_method}) || ...
+                    ~isequal(rows{2}(1:2), {'lambda_selection_effective_method', ...
+                    selection.effective_method}) || ...
+                    ~strcmp(rows{3}{1}, 'lambda_selected') || ...
+                    ~fit_numbers_match(str2double(rows{3}{2}), meta.lambda) || ...
+                    ~fit_numbers_match(meta.lambda, selection.lambda)
+                return
+            end
+        end
+    catch
+        % Unreadable JSON, or a required key or table cell is missing.
+        return
+    end
+    parsed = parse_impedance_unit(meta.impedance_unit);
+    if ~isempty(parsed) && parsed.factor == 1
+        unit = parsed;  % a native fit has already removed any SI prefix
+    end
+end
+
+
+function ok = fit_numbers_match(actual, recorded)
+% Allow a few ulps for the two different decimal parsers.
+
+    ok = isnumeric(recorded) && isreal(recorded) && isreal(actual) && ...
+        numel(actual) == numel(recorded) && all(isfinite(recorded(:))) && ...
+        all(abs(actual(:) - recorded(:)) <= 4*eps(recorded(:)));
 end
 
 
@@ -569,7 +706,7 @@ function kind = column_kind(field)
 
     names = column_aliases();
     name = lower(unquote(field));
-    unit = ['\s*(_rad/s|_hz|_[u' char(181) char(956) 'mk]?ohms?|\([^()]*\)|\[[^\[\]]*\]|/.*)$'];
+    unit = ['\s*(_rad/s|_hz|_' ohm_suffix() '|\([^()]*\)|\[[^\[\]]*\]|/.*)$'];
     sign = '^(-|minus|negative)[\s_]*';
     bare = regexprep(name, unit, '');
     candidates = {name, regexprep(name, sign, ''), bare, regexprep(bare, sign, '')};
@@ -772,6 +909,17 @@ function text = number_text(value)
 end
 
 
+function pattern = ohm_suffix()
+% Recognize the same suffix when locating a column and reading its unit.
+% Leave the prefix check to PARSE_IMPEDANCE_UNIT, using its original case.
+% In particular, an unsupported letter before Ohm must raise an error
+% instead of silently treating the column as unscaled.
+
+    pattern = ['[a-z' char(181) char(956) ']?(?:ohms?|omega|[' char([937 969 8486]) '])' ...
+        '(?:\s*[*.' char([183 8901]) ']?\s*[cm]?m(?:2|\^2|' char(178) '))?'];
+end
+
+
 function written = written_impedance_unit(field, kind)
 % The unit written at the end of FIELD, the name of a Z' (KIND 2) or Z''
 % (KIND 3) column: in round or square brackets, after a slash, or the suffix
@@ -794,7 +942,7 @@ function written = written_impedance_unit(field, kind)
     tokens = regexp(name, '^(.*?)\s*(\([^()]*\)|\[[^\[\]]*\]|/[^/]*)\s*$', ...
         'tokens', 'once');
     if isempty(tokens)
-        tokens = regexp(name, ['^(.*)_((?i)[u' char(181) char(956) 'mk]?ohms?)$'], ...
+        tokens = regexpi(name, ['^(.*)_(' ohm_suffix() ')$'], ...
             'tokens', 'once');
     end
     if numel(tokens) < 2
@@ -824,7 +972,6 @@ function u = parse_impedance_unit(text)
     s = regexprep(text, '[\s\\${}]', '');
     s = regexprep(s, '(?i)(omega|ohms?)', ohm);
     s = strrep(strrep(s, char(8486), ohm), char(969), ohm);
-    micro = [char(181) char(956)];
     u = [];
     % the area first, then prefix and ohm; only top-level groups, since
     % MATLAB drops groups nested in an alternation
@@ -836,12 +983,12 @@ function u = parse_impedance_unit(text)
         s = regexprep(s, ['[*.' char(183) char(8901) ']?[cCmM]?[mM](2|' char(178) ...
             '|\^2)$'], '');
     end
-    tokens = regexp(s, ['^([yzafpnu' micro 'mckKMGT]?)' ohm '$'], 'tokens', 'once');
-    if isempty(tokens)
+    % Match the whole prefix against the scale table, including a bare ohm.
+    if ~endsWith(s, ohm)
         return
     end
-    prefix = tokens{1};
-    if ~isempty(prefix) && any(prefix == micro)
+    prefix = s(1:end-numel(ohm));
+    if any(strcmp(prefix, {char(181), char(956)}))
         prefix = 'u';
     elseif strcmp(prefix, 'K')
         prefix = 'k';
@@ -849,11 +996,15 @@ function u = parse_impedance_unit(text)
     prefixes = {'y', 'z', 'a', 'f', 'p', 'n', 'u', 'm', 'c', '', 'k', 'M', 'G', 'T'};
     factors = [1e-24, 1e-21, 1e-18, 1e-15, 1e-12, 1e-9, 1e-6, 1e-3, 1e-2, 1, ...
         1e3, 1e6, 1e9, 1e12];
+    match = strcmp(prefix, prefixes);
+    if ~any(match)
+        return
+    end
     symbol = prefix;
     if strcmp(prefix, 'u')
         symbol = char(181);
     end
-    u = struct('factor', factors(strcmp(prefix, prefixes)), 'unit', [ohm area], ...
+    u = struct('factor', factors(match), 'unit', [ohm area], ...
         'source', [symbol ohm area]);
 end
 
@@ -862,7 +1013,7 @@ function [units, signs] = header_conventions(lines, omega)
 % Keywords in header and comment lines that name the frequency unit and the
 % sign convention of the imaginary column; the bare word omega names rad/s
 % only if OMEGA is true. Z'' is two apostrophes, a double quote or the double
-% prime U+2033; Z' with one prime is the real part and names no convention.
+% prime U+2033 or two U+2032. A single prime names no convention.
 
     lines = lower(lines);
     units = {};
@@ -876,7 +1027,7 @@ function [units, signs] = header_conventions(lines, omega)
     if any(~cellfun(@isempty, regexp(lines, '(^|[^a-z])hz([^a-z]|$)|hertz', 'once')))
         units{end+1} = 'Hz';
     end
-    double_prime = ['(''''|"|' char(8243) ')'];
+    double_prime = ['(''''|"|' char(8243) '|' char([8242 8242]) ')'];
     % A minus sign before Z (-Z'', -Z_imag, -Zim) or at the start of a column
     % name that begins with imag (-imag); the hyphen in Z-imag is not a sign.
     negative = ['negative[_ ]z[_ ]double[_ ]prime|(-|minus)[\s_]*z[\s_]*(' double_prime ...

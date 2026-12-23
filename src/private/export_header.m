@@ -2,7 +2,8 @@ function export_header(fid, result, mode, opts)
 %EXPORT_HEADER Write the '# key: value' header of a DRTtools export.
 %   EXPORT_HEADER(FID, RESULT, MODE, OPTS) describes the FIT_DRT or FIT_BHT
 %   RESULT: software, data source, model, tau grid and, when present, the
-%   lambda selection, the Bayesian sampling, the BHT scores and the peaks.
+%   lambda selection, the Bayesian sampling, the BHT limit status for each
+%   part, the BHT scores and the peaks.
 %   A FIT_DRT result adds sigma_noise and the weights after the lambda lines:
 %   none, relative, scalar <value> or per-frequency (<N> values).
 %   After the tau grid lines come the grid-support lines: the
@@ -104,6 +105,13 @@ function export_header(fid, result, mode, opts)
         put('num_mc_samples', result.num_mc_samples);
         put('legacy_prior', result.legacy_prior);
         put('published_noise_assignment', result.published_noise_assignment);
+        parts = {'re', result.out_dict_real; 'im', result.out_dict_imag};
+        for p = 1:2
+            out = parts{p, 2};
+            if isfield(out, 'sigma_lambda_limit_status')
+                put(['sigma_lambda_limit_status_' parts{p, 1}], out.sigma_lambda_limit_status);
+            end
+        end
         for name = fieldnames(result.out_scores).'
             put(name{1}, result.out_scores.(name{1}));
         end
@@ -301,13 +309,18 @@ end
 
 function ids = bht_warnings(result)
 % The warnings of the two part fits of a FIT_BHT result, as FIT_BHT raises
-% them: BHTNotConverged (exitflag <= 0) and BHTHyperparameterBoundary (a
-% hyperparameter at the bound of the search, sigma_lambda at the limit
-% aside), per part; then BHTInductiveDataWithoutL for a fit without L whose
-% highest-frequency points, at least two in a row, have Z'' > 0 and the
-% largest above 3 sigma_n of the imaginary fit.
+% them: BHTLimitUndetermined, BHTNotConverged (exitflag <= 0) and
+% BHTHyperparameterBoundary (a hyperparameter at the bound of the search,
+% sigma_lambda at the limit aside), per part; then BHTInductiveDataWithoutL
+% for a fit without L whose highest-frequency points, at least two in a
+% row, have Z'' > 0 and the largest above 3 sigma_n of the imaginary fit.
     ids = {};
-    for out = [result.out_dict_real, result.out_dict_imag]
+    for part = {result.out_dict_real, result.out_dict_imag}
+        out = part{1};
+        if isfield(out, 'sigma_lambda_limit_status') && ...
+                strcmp(out.sigma_lambda_limit_status, 'undetermined')
+            ids{end + 1} = 'BHTLimitUndetermined'; %#ok<AGROW> two parts
+        end
         if out.exitflag <= 0
             ids{end + 1} = 'BHTNotConverged'; %#ok<AGROW> two parts
         end

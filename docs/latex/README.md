@@ -1,6 +1,6 @@
 # DRTtools documentation: LaTeX edition
 
-`DRTtools_manual.tex` is the user manual for release 2.2.1. The full-window
+`DRTtools_manual.tex` is the user manual for release 2.2.2. The full-window
 GUI guides use lettered annotations; selected options from `../USER_GUIDE.md`
 are described in the relevant sections.
 
@@ -13,7 +13,7 @@ make
 ```
 
 This runs pdfLaTeX and BibTeX through `latexmk`, then copies the result to
-`../DRTtools_2.2.1_User_Manual.pdf`. MATLAB and network access are not needed
+`../DRTtools_2.2.2_User_Manual.pdf`. MATLAB and network access are not needed
 to compile. Fonts: New PX text/math, Source Sans and Inconsolata.
 
 Without `make` or without Perl for `latexmk` (for example MiKTeX on Windows),
@@ -25,17 +25,20 @@ pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build DRTtool
 Push-Location build; $env:BIBINPUTS = '..'; bibtex DRTtools_manual; Pop-Location
 pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build DRTtools_manual.tex
 pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build DRTtools_manual.tex
-Copy-Item build\DRTtools_manual.pdf ..\DRTtools_2.2.1_User_Manual.pdf
+Copy-Item build\DRTtools_manual.pdf ..\DRTtools_2.2.2_User_Manual.pdf
 ```
 
 `build/` is ignored by git; delete it afterwards if you like.
 
 ## Figures
 
+The included GUI screenshots are from 2.2.1. The layout is unchanged in
+2.2.2. The version shown by the application comes from the VERSION file.
+
 - `figures/gui-guide.tex`, `gui-overview.tex` and `gui-settings.tex` contain
   the full-window annotations and legends, using `figures/faithful/gui.png`.
 - `figures/make_gui_figure.m` regenerates that screenshot (and
-  `../images/drttools_gui.png`) from the 2.2.1 window: the synthetic two-RC
+  `../images/drttools_gui.png`) from the current window: the synthetic two-RC
   sample after a simple DRT at the start-up settings. The annotations are
   placed in fractions of the image, so the script refuses to write an image
   of another size than the annotations expect.
@@ -52,9 +55,9 @@ Copy-Item build\DRTtools_manual.pdf ..\DRTtools_2.2.1_User_Manual.pdf
 Run the figure scripts in place in the complete release:
 
 ```matlab
-run('/path/to/DRTtools_2.2.1/docs/latex/figures/make_example_figures.m')
-run('/path/to/DRTtools_2.2.1/docs/latex/figures/make_bht_figures.m')
-run('/path/to/DRTtools_2.2.1/docs/latex/figures/make_gui_figure.m')
+run('/path/to/DRTtools_2.2.2/docs/latex/figures/make_example_figures.m')
+run('/path/to/DRTtools_2.2.2/docs/latex/figures/make_bht_figures.m')
+run('/path/to/DRTtools_2.2.2/docs/latex/figures/make_gui_figure.m')
 ```
 
 ## References

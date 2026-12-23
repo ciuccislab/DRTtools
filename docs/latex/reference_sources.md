@@ -57,4 +57,4 @@ Related distributions/theory: `quattrocchi2019,py2024dct,py2026distribution,py20
 Reviews/perspective: `ciucci2019,plank2024review,maradesa2024review,wang2025highlight,wang2026foundations`.
 DRT applications: `chen2023charging,huang2025water`.
 
-The master file does not imply that all the cited algorithms are implemented in DRTtools 2.2.1.
+The master file does not imply that all the cited algorithms are implemented in DRTtools 2.2.2.
