@@ -37,6 +37,29 @@ function testCommaSpaceDelimitedTextFile(testCase)
 end
 
 
+function testUnicodeMinusInNumericRows(testCase)
+    minus = char(8722);
+    raw = sprintf('1000,10,%s2\n100,11,-3\n10,12,-4e%s1\n', minus, minus);
+    expected = complex([10; 11; 12], [-2; -3; -0.4]);
+    [f, Z] = read_eis_file(writeUtf8(testCase, raw));
+    verifyEqual(testCase, f, [1000; 100; 10]);
+    verifyEqual(testCase, Z, expected);
+
+    % The first row must not replace the column header and lose its scale.
+    header = 'freq,Zreal (mOhm),Zimag (mOhm)';
+    [f, Z, info] = read_eis_file(writeUtf8(testCase, [header newline raw]));
+    verifyEqual(testCase, f, [1000; 100; 10]);
+    verifyEqual(testCase, Z, expected*1e-3, 'AbsTol', 1e-16);
+    verifyEqual(testCase, info.impedance_unit_source, ['m' char(937)]);
+
+    raw = sprintf('%s1;1;0\n100,0;%s2,5;-3,5\n10,0;4,5;%s5,5\n', minus, minus, minus);
+    [f, Z, info] = read_eis_file(writeUtf8(testCase, raw));
+    verifyEqual(testCase, f, [100; 10]);
+    verifyEqual(testCase, Z, complex([-2.5; 4.5], [-3.5; -5.5]));
+    verifyEqual(testCase, info.removed_rows, 1);
+end
+
+
 function testArbitraryHeadersCommentsAndBlankLines(testCase)
     raw = sprintf(['Frequency (Hz)    Z real    Z imaginary\n' ...
         'instrument metadata that is not numeric\n\n100 1.5 -0.5\n%% note\n\n' ...
@@ -832,21 +855,123 @@ end
 
 
 function testPyDRTtoolsFittedExportsAreRead(testCase)
-    % DRTtools reads the native pyDRTtools fitted export (in ohm: the file
-    % names no unit, and the companion .metadata.json is not read) and the
-    % three-column exchange file with its unit.
+    % The native fit and its portable three-column copy have the same unit.
     fixtures = fullfile(testCase.TestData.root, 'tests', 'fixtures', 'area_unit');
     raw = readmatrix(fullfile(fixtures, 'py_area.csv'), 'NumHeaderLines', 4);
-    [f, Z, info] = read_eis_file(fullfile(fixtures, 'py_area.csv'));
+    file = fullfile(fixtures, 'py_area.csv');
+    [f, Z, info] = verifyWarningFree(testCase, @() read_eis_file(file));
     verifyEqual(testCase, [f, real(Z), imag(Z)], raw(:, 1:3), 'AbsTol', 0);
     verifyEqual(testCase, info.columns, [1, 2, 3]);
-    verifyEqual(testCase, {info.impedance_unit, info.impedance_unit_source}, {char(937), ''});
-    metadata = jsondecode(fileread(fullfile(fixtures, 'py_area.csv.metadata.json')));
-    verifyEqual(testCase, metadata.impedance_unit, [char(937) ' cm' char(178)]);
-    [f_x, Z_x, info_x] = read_eis_file(fullfile(fixtures, 'py_portable_area_csv.csv'));
     area = [char(937) ' cm' char(178)];
+    verifyEqual(testCase, {info.impedance_unit, info.impedance_unit_source}, {area, area});
+    [f_x, Z_x, info_x] = read_eis_file(fullfile(fixtures, 'py_portable_area_csv.csv'));
     verifyEqual(testCase, {info_x.impedance_unit, info_x.impedance_unit_source}, {area, area});
     verifyEqual(testCase, [f_x, real(Z_x), imag(Z_x)], raw(:, 1:3), 'RelTol', 1e-15);
+end
+
+
+function testPyFitRequiresMatchingMetadata(testCase)
+    [raw, meta] = pyFitExample();
+    file = writeFile(testCase, '.csv', raw);
+    wrongLambda = meta;
+    wrongLambda.lambda = 0.01;
+    wrongMethod = meta;
+    wrongMethod.diagnostics.lambda_selection.effective_method = 'GCV';
+    prefixed = meta;
+    prefixed.impedance_unit = 'mOhm cm^2';
+    for text = {'', '{', '{"impedance_unit":"Ohm cm^2"}', jsonencode(wrongLambda), ...
+            jsonencode(wrongMethod), jsonencode(prefixed)}
+        if ~isempty(text{1})
+            writeNamedFile([file '.metadata.json'], text{1});
+        end
+        [~, Z, info] = verifyWarning(testCase, @() read_eis_file(file), ...
+            'DRTtools:UnverifiedFitUnit');
+        verifyEqual(testCase, Z, 10-2i);
+        verifyEqual(testCase, {info.impedance_unit, info.impedance_unit_source}, ...
+            {char(937), ''});
+    end
+end
+
+
+function testPyFitColumnUnitsTakePrecedence(testCase)
+    [raw, meta] = pyFitExample();
+    raw = strrep(raw, 'mu_Z_re,mu_Z_im', 'mu_Z_re (mOhm),mu_Z_im (mOhm)');
+    file = writeFile(testCase, '.csv', raw);
+    writeNamedFile([file '.metadata.json'], jsonencode(meta));
+    [~, Z, info] = verifyWarning(testCase, @() read_eis_file(file), ...
+        'DRTtools:FitUnitConflict');
+    verifyEqual(testCase, Z, 0.01-0.002i, 'AbsTol', 1e-16);
+    verifyEqual(testCase, info.impedance_unit_source, ['m' char(937)]);
+
+    % A three-column spectrum with the same names is independent of JSON.
+    file = writeFile(testCase, '.csv', sprintf('freq,mu_Z_re,mu_Z_im\n1000,10,-2\n'));
+    writeNamedFile([file '.metadata.json'], jsonencode(meta));
+    [~, Z, info] = verifyWarningFree(testCase, @() read_eis_file(file));
+    verifyEqual(testCase, Z, 10-2i);
+    verifyEmpty(testCase, info.impedance_unit_source);
+end
+
+
+function testPyBatchMetadataIsLocalToEisFit(testCase)
+    [raw, meta] = pyFitExample();
+    meta.status = 'succeeded';
+    folder = tempname(testCase.TestData.dir);
+    mkdir(folder);
+    file = fullfile(folder, 'eis_fit.csv');
+    writeNamedFile(file, raw);
+    writeNamedFile(fullfile(folder, 'metadata.json'), jsonencode(meta));
+    [~, ~, info] = verifyWarningFree(testCase, @() read_eis_file(file));
+    verifyEqual(testCase, info.impedance_unit, [char(937) ' cm' char(178)]);
+    other = fullfile(folder, 'other.csv');
+    writeNamedFile(other, raw);
+    verifyWarning(testCase, @() read_eis_file(other), 'DRTtools:UnverifiedFitUnit');
+    meta.status = 'failed';
+    writeNamedFile(fullfile(folder, 'metadata.json'), jsonencode(meta));
+    verifyWarning(testCase, @() read_eis_file(file), 'DRTtools:UnverifiedFitUnit');
+end
+
+
+function testPyBhtFitMatchesScores(testCase)
+    raw = sprintf(['bht_status,ok\nbht_message,\ns_res_re,0.7,0.9,1\n' ...
+        's_res_im,0.6,0.8,1\ns_mu_re,0.8\ns_mu_im,0.9\ns_HD_re,0.5\n' ...
+        's_HD_im,0.4\ns_JSD_re,0.6\ns_JSD_im,0.3\n' ...
+        'freq,mu_Z_re,mu_Z_im,mu_H_re,mu_H_im,Z_H_re_band,Z_H_im_band,' ...
+        'Z_H_re_res,Z_H_im_res\n1000,10,-2,0,0,0,0,0,0\n']);
+    file = writeFile(testCase, '.txt', strrep(raw, ',', char(9)));
+    scores = struct('s_res_re', [0.7 0.9 1], 's_res_im', [0.6 0.8 1], ...
+        's_mu_re', 0.8, 's_mu_im', 0.9, 's_HD_re', 0.5, 's_HD_im', 0.4, ...
+        's_JSD_re', 0.6, 's_JSD_im', 0.3);
+    meta = struct('package_version', '2.5.1', 'method', 'bht_consistency', ...
+        'impedance_unit', 'Ohm mm^2', 'diagnostics', struct('status', 'ok', 'scores', scores));
+    writeNamedFile([file '.metadata.json'], jsonencode(meta));
+    [~, Z, info] = verifyWarningFree(testCase, @() read_eis_file(file));
+    verifyEqual(testCase, Z, 10-2i);
+    verifyEqual(testCase, info.impedance_unit, [char(937) ' mm' char(178)]);
+    meta.diagnostics.scores.s_JSD_im = 0.2;
+    writeNamedFile([file '.metadata.json'], jsonencode(meta));
+    verifyWarning(testCase, @() read_eis_file(file), 'DRTtools:UnverifiedFitUnit');
+end
+
+
+function testPyResultTablesAreNotSpectra(testCase)
+    cases = {
+        'tau,MAP,Mean,Upperbound,Lowerbound', '1,2,3,4,5'
+        'tau_s,bht_real_branch_coeff_diagnostic,bht_imag_branch_coeff_diagnostic', '1,2,3'
+        'tau,gamma,gamma_fit_tot', '1,2,3'
+        'tau_s,Gaussian_1,Gaussian_2', '1,2,3'
+        ['peak_number,peak_height_ohm,mu_ln_tau,sigma_ln_tau,tau_peak_s,' ...
+         'characteristic_frequency_peak_hz,peak_area_ohm'], ...
+            sprintf('1,2,3,4,5,6,7\n\ntau_s,Gaussian_1\n1,2')};
+    for k = 1:size(cases, 1)
+        raw = [cases{k, 1} newline cases{k, 2} newline];
+        verifyError(testCase, @() readText(testCase, '.csv', raw), ...
+            'DRTtools:NotASpectrum', cases{k, 1});
+        verifyError(testCase, @() readText(testCase, '.txt', strrep(raw, ',', char(9))), ...
+            'DRTtools:NotASpectrum', cases{k, 1});
+    end
+    raw = sprintf('Freq.,R,X,tau,MAP,Mean,Upperbound,Lowerbound\n1000,10,-2,1,2,3,4,5\n');
+    [f, Z] = readText(testCase, '.csv', raw);
+    verifyEqual(testCase, [f, Z], [1000, 10-2i]);
 end
 
 
@@ -1042,6 +1167,24 @@ end
 
 function [freq, Z, info] = readText(testCase, ext, raw)
     [freq, Z, info] = read_eis_file(writeFile(testCase, ext, raw));
+end
+
+
+function [raw, meta] = pyFitExample()
+    raw = sprintf(['lambda_selection_requested_method,custom,,,\n' ...
+        'lambda_selection_effective_method,custom,,,\nlambda_selected,0.001,,,\n' ...
+        'freq,mu_Z_re,mu_Z_im,Z_re_res,Z_im_res\n1000,10,-2,0,0\n']);
+    selection = struct('requested_method', 'custom', 'effective_method', 'custom', ...
+        'lambda', 0.001);
+    meta = struct('package_version', '2.5.1', 'method', 'simple', 'lambda', 0.001, ...
+        'impedance_unit', 'Ohm cm^2', 'diagnostics', struct('lambda_selection', selection));
+end
+
+
+function writeNamedFile(file, text)
+    fid = fopen(file, 'w', 'n', 'UTF-8');
+    fwrite(fid, text, 'char');
+    fclose(fid);
 end
 
 

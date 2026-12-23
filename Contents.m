@@ -1,5 +1,5 @@
 % DRTtools
-% Version 2.2.1 (07-Dec-2026)
+% Version 2.2.2 (22-Dec-2026)
 %
 % Setup
 %   setup_drttools             - Add DRTtools to the path and check requirements.

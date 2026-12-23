@@ -6,7 +6,7 @@ MATLAB R2026b:
 
 ```matlab
 % in a MATLAB process of its own: the script resets the path
-addpath('DRTtools_2.2.1/tools'); make_goldens('<reference DRTtools folder>')
+addpath('DRTtools_2.2.2/tools'); make_goldens('<reference DRTtools folder>')
 ```
 
 The script resets the path and loads only the reference, so the reference and the tested

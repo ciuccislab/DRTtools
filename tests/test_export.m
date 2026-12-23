@@ -153,6 +153,15 @@ function testScientificDataRowsRoundTripDoublePrecision(testCase)
     verifyTrue(testCase, contains(text, ['R_inf_ohm, ' sprintf('%.17g', sqrt(2))]));
 end
 
+function testBhtExportRecordsUndeterminedLimit(testCase)
+    bht = testCase.TestData.bht;
+    bht.out_dict_real.sigma_lambda_limit_status = 'undetermined';
+    bht.out_dict_real.sigma_lambda_at_limit = false;
+    file = testCase.TestData.file;
+    export_drt(file, bht, 'measurement');
+    testCase.verifySubstring(fileread(file), 'BHTLimitUndetermined');
+end
+
 function testBhtExportLabelsDisabledInductanceAsNotFitted(testCase)
     bht = testCase.TestData.bht;
     bht.mu_L_0 = 123;   % must not be presented as a fitted parameter
@@ -1089,14 +1098,18 @@ function testExtraOptionFieldsChangeNothing(testCase)
     verifyTrue(testCase, contains(fileread(file), '# source_file: cell.txt'));
 end
 
-function testMissingFolderAndHeldTargetFail(testCase)
+function testMissingFolderFails(testCase)
     fit = testCase.TestData.fit;
     missing = fullfile(testCase.TestData.folder, 'missing', 'x.csv');
     err = caught(@() export_drt(missing, fit, 'fine'));
     verifyEqual(testCase, err.identifier, 'DRTtools:ExportFailed');
     verifySubstring(testCase, err.message, 'Cannot write in folder');
     verifyFalse(testCase, isfolder(fileparts(missing)));
+end
 
+
+function testWindowsHeldTargetIsPreserved(testCase)
+    fit = testCase.TestData.fit;
     % A file locked by another program (as Excel does) is not replaced.
     assumeTrue(testCase, ispc);   % .NET locks the file
     file = testCase.TestData.file;

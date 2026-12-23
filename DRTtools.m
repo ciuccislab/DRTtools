@@ -119,16 +119,24 @@ function DRTtools_OpeningFcn(hObject, ~, handles, varargin)
     % card keeps its size. layout_reference.figure is the window size with
     % a 9.9 cm column.
     set(hObject, 'Units', 'centimeters');
-    position = get(hObject, 'Position') + [0, 0, 0.7, 0];
-    set(hObject, 'Position', position);
-    handles.layout_reference = struct('figure', position(3:4), ...
-        'axes', get(handles.axes_panel_drt, 'Position'));
+    position = get(hObject, 'Position');
     apply_panel_layout(handles);
     column = settings_column(handles);
-    if column.extra > 0
-        set(hObject, 'Position', position + [0, 0, column.extra, 0]);
-        place_layout(handles);
+    % MATLAB Online can constrain the .fig to the browser before opening.
+    % Leave room for the title bar on short screens. On a narrow screen
+    % keep the available width instead of adding the sidebar increment.
+    if position(4) < 20.5
+        position([2, 4]) = [0, max(17.8, position(4) - 0.95)];
     end
+    if position(3) < 31.9
+        position([1, 3]) = [0, max(position(3), column.width + 1.05 + 10.6)];
+    else
+        position(3) = position(3) + 0.7 + column.extra;
+    end
+    set(hObject, 'Position', position);
+    handles.layout_reference = struct('figure', position(3:4) - [column.extra, 0], ...
+        'axes', get(handles.axes_panel_drt, 'Position'));
+    place_layout(handles);
     set(hObject, 'Resize', 'on', 'SizeChangedFcn', @(source, event) ...
         DRTtools('figure_resized', source, event, guidata(source)));
 
@@ -1009,7 +1017,8 @@ function busy = begin_busy(handles, label)
 % Warnings that the solvers raise; a GUI run reports them in the status line.
 function ids = run_warning_ids()
 
-    ids = strcat('DRTtools:', {'BHTHyperparameterBoundary', 'BHTInductiveDataWithoutL', 'BHTNotConverged', ...
+    ids = strcat('DRTtools:', {'BHTHyperparameterBoundary', 'BHTInductiveDataWithoutL', ...
+        'BHTLimitUndetermined', 'BHTNotConverged', ...
         'FitNotIdentifiable', 'GridCheckFailed', 'GridEdgePeak', 'GridSupport', 'HMCNotConverged', 'HMCReflectionLimit', ...
         'LowEffectiveTailSupport', 'NoPositivePeakResidual', 'NoiseScaleUndefined', ...
         'OpenLowFrequencyTail', 'PeakFitNotConverged', 'RinfTradeOff', 'SelectionAtGridBoundary', ...
@@ -1291,7 +1300,8 @@ function text = warning_note()
 
     [message, id] = lastwarn;
     text = '';
-    covered = strcat('DRTtools:', {'BHTHyperparameterBoundary', 'BHTNotConverged', ...
+    covered = strcat('DRTtools:', {'BHTHyperparameterBoundary', 'BHTLimitUndetermined', ...
+        'BHTNotConverged', ...
         'GridCheckFailed', 'GridEdgePeak', 'GridSupport', 'HMCNotConverged', ...
         'HMCReflectionLimit', 'LowEffectiveTailSupport', 'NoPositivePeakResidual', ...
         'NoiseScaleUndefined', 'OpenLowFrequencyTail', 'PeakFitNotConverged', ...
@@ -1529,12 +1539,10 @@ function BHT_button_Callback(hObject, ~, handles)
 % Short notes on the diagnostics of a BHT result: an end pinned in both
 % DRTs; a flagged grid check (fit_bht checks the grid with a fit_drt proxy,
 % so its R_inf is not shown); the extend button when a grid is suggested;
-% an extended grid; then, per part, a hyperparameter search that did not
-% converge (exitflag <= 0) and hyperparameters at the bound of the search,
-% under the conditions of DRTtools:BHTNotConverged and
-% DRTtools:BHTHyperparameterBoundary. They are read from the result, so a
-% later warning (the grid check comes last) cannot hide them; they state the
-% warnings that warning_note leaves out.
+% an extended grid; then, per part, an unconverged search, an undetermined
+% sigma_lambda limit and hyperparameters at a bound. Read these from the
+% result so that a later warning (the grid check comes last) cannot hide
+% them. The notes state the warnings that warning_note leaves out.
 function notes = bht_notes(bht)
 
     d = bht.diagnostics;
@@ -1562,13 +1570,17 @@ function notes = bht_notes(bht)
     for p = 1:2
         out = parts{p, 2};
         if out.exitflag <= 0
-            notes{end+1} = sprintf('%s hyperparameter search not converged', parts{p, 1}); %#ok<AGROW> at most four notes
+            notes{end+1} = sprintf('%s hyperparameter search not converged', parts{p, 1}); %#ok<AGROW> two parts
+        end
+        if isfield(out, 'sigma_lambda_limit_status') && ...
+                strcmp(out.sigma_lambda_limit_status, 'undetermined')
+            notes{end+1} = sprintf('%s sigma_lambda upper limit undetermined', parts{p, 1}); %#ok<AGROW> two parts
         end
         bounded = out.at_bound(:) & ~(out.sigma_lambda_at_limit & [false; false; true]);
         if any(bounded)
             names = {'sigma_n', 'sigma_beta', 'sigma_lambda'};
             notes{end+1} = sprintf('%s %s at the search bound', parts{p, 1}, ...
-                strjoin(names(bounded), ', ')); %#ok<AGROW> at most four notes
+                strjoin(names(bounded), ', ')); %#ok<AGROW> two parts
         end
     end
 
@@ -1973,7 +1985,6 @@ function apply_panel_layout(handles)
     set(handles.running_signal, 'HorizontalAlignment', 'right', ...
         'FontWeight', 'bold', 'ForegroundColor', theme.accent);
     set(handles.operation_cancel, 'ForegroundColor', theme.alert);
-    place_layout(handles);
 
 
 % Sidebar cards with their rows of label and control, and the view tabs.
@@ -2099,17 +2110,23 @@ function place_layout(handles)
         top = top - height - gap;
     end
 
-    % view tabs: one even strip across the top of the plot card
+    % Wrap the view buttons before the residual labels would be clipped.
     tab_gap = 0.08;
-    tab_width = (main_width - (numel(tabs) - 1)*tab_gap)/numel(tabs);
+    per_row = max(1, floor((main_width + tab_gap)/2.38));
+    tab_rows = ceil(numel(tabs)/per_row);
+    per_row = ceil(numel(tabs)/tab_rows);
     for k = 1:numel(tabs)
+        line = floor((k - 1)/per_row);
+        count = min(per_row, numel(tabs) - line*per_row);
+        tab_width = (main_width - (count - 1)*tab_gap)/count;
         set(handles.(tabs{k}), 'Units', 'centimeters', 'Position', ...
-            [main_left + (k - 1)*(tab_width + tab_gap), main_top - tab_height, ...
-            tab_width, tab_height]);
+            [main_left + mod(k - 1, per_row)*(tab_width + tab_gap), ...
+            main_top - tab_height - line*(tab_height + tab_gap), tab_width, tab_height]);
     end
 
+    tab_space = tab_height + (tab_rows - 1)*(tab_height + tab_gap);
     set(handles.panel_drt, 'Units', 'centimeters', 'Position', [main_left, margin, ...
-        main_width, main_top - tab_height - gap - margin]);
+        main_width, main_top - tab_space - gap - margin]);
     place_panel_rows(handles, [reference(1) - main_left - margin, ...
         reference(2) - 2*margin - tab_height - gap]);
 
@@ -2159,6 +2176,10 @@ function place_panel_rows(handles, reference)
 
     panel_size = get_size_cm(handles.panel_drt);
     panel_width = panel_size(1);
+    if panel_width < 21.4
+        compact_panel_rows(handles, panel_size);
+        return
+    end
     scale = reference./panel_size;
     from_top = @(y) 1 - (1 - y)*scale(2);
     edge = 0.015*scale(1);
@@ -2216,6 +2237,50 @@ function place_panel_rows(handles, reference)
     frame = handles.layout_reference.axes;
     margins = [frame(1:2), 1 - frame(1:2) - frame(3:4)].*[scale, scale];
     set(handles.axes_panel_drt, 'Position', [margins(1:2), 1 - margins(1:2) - margins(3:4)]);
+
+
+% Narrow plot card. Keep each grid label next to its field. The status
+% and progress messages get the full width, with Cancel in the same slot
+% as Extend between runs. Dimensions below are centimetres from the top.
+function compact_panel_rows(handles, panel_size)
+
+    w = panel_size(1);
+    h = panel_size(2);
+    inset = 0.18;
+    gap = 0.16;
+    half = (w - 2*inset - gap)/2;
+    right = inset + half + gap;
+    row = @(tag, x, y, width, height) place_row_control(handles, tag, ...
+        [x, width]/w, 1 - y/h, height/h);
+    for item = {'selection_status', 'tau_grid_info', 'operation_progress'}
+        set(handles.(item{1}), 'Units', 'normalized');
+    end
+    status_h = max(1.05/h, two_line_height(handles.selection_status));
+    set(handles.selection_status, 'Position', [inset/w, 1 - 0.12/h - status_h, ...
+        1 - 2*inset/w, status_h]);
+    y = status_h*h + 0.66;
+    row('selection_mode', inset, y, half, 0.72);
+    row('tau_grid_label', right, y, 1.12, 0.72);
+    row('tau_grid_mode', right + 1.18, y, half - 1.18, 0.72);
+    y = y + 0.87;
+    row('tau_grid_min_label', inset, y, 1.48, 0.72);
+    row('tau_grid_min', inset + 1.54, y, half - 1.54, 0.72);
+    row('tau_grid_max_label', right, y, 1.48, 0.72);
+    row('tau_grid_max', right + 1.54, y, half - 1.54, 0.72);
+    note_h = max(1.02/h, two_line_height(handles.tau_grid_info));
+    y = y + 0.49 + note_h*h/2;
+    row('tau_grid_density_label', inset, y, 2.4, 0.72);
+    row('tau_grid_density', inset + 2.46, y, half - 2.46, 0.72);
+    set(handles.tau_grid_info, 'Position', [right/w, 1 - y/h - note_h/2, half/w, note_h]);
+    y = y + note_h*h/2 + 0.45;
+    row('running_signal', inset, y, half, 0.7);
+    row('operation_cancel', right, y, half, 0.7);
+    row('extend_grid', right, y, half, 0.7);
+    set(handles.operation_progress, 'Position', [inset/w, 1 - (y + 1.39)/h, ...
+        1 - 2*inset/w, 1/h]);
+    % Leave space for tick labels and titles even on the narrowest plot.
+    set(handles.axes_panel_drt, 'Position', [2.55/w, 2.08/h, ...
+        1 - 3.55/w, 1 - (y + 4.17)/h]);
 
 
 % Normalized height of two lines of text in a static text CONTROL with

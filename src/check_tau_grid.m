@@ -51,8 +51,8 @@ function check = check_tau_grid(fit, opts)
 %     reasons        criteria that fired, a cell row of 'residual' and
 %                    'R_inf'
 %     tau_extension  [fast, slow] decades requested
-%     extension_nodes  [fast, slow] nodes added
-%     tau_basis      nodes of the refit [s]
+%     extension_nodes  [fast, slow] nodes proposed for the refit
+%     tau_basis      nodes of the refit [s], empty if over the node limit
 %     R_inf, L       [original, extended] fitted values (NaN when not
 %                    fitted)
 %     delta_R_inf    R_inf of the refit minus R_inf of FIT [ohm]
@@ -73,7 +73,8 @@ function check = check_tau_grid(fit, opts)
 %                    tau (see Peak table below); no rows when the check is
 %                    not needed
 %     fit            the refit (a FIT_DRT result) with return_fit, else []
-%     failed         true when the refit failed numerically
+%     failed         true when the proposed extension exceeds the 2000-node
+%                    limit of MAKE_TAU_GRID or the refit failed numerically
 %                    (DRTtools:FitSolverFailed, or a matrix that is not
 %                    positive definite): the grid was then not checked,
 %                    flagged is false and the values of the refit are NaN,
@@ -233,10 +234,15 @@ function check = check_tau_grid(fit, opts)
             all(v <= limit));
         extension = reshape(extension, 1, []).*[1, 1];
     end
-    [nodes, added] = extend_tau_nodes(tau, extension);
+    [nodes, added, failure] = extend_tau_nodes(tau, extension);
 
     check = check_struct(any(added > 0), extension, added, nodes, [fit.R_inf, NaN], ...
         [fit.L, NaN], [weighted_rss(fit), NaN]);
+    if ~isempty(failure)
+        check.failed = true;
+        check.failure = failure;
+        return
+    end
     if ~check.needed
         return
     end

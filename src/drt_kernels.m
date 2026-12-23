@@ -16,7 +16,7 @@ function kernels = drt_kernels(name)
 %                 width in ln(tau) is fwhm/epsilon (FWHM rule of COMPUTE_EPSILON)
 %     tail_bound  |x| beyond which phi is negligible in the forward
 %                 quadrature. Inf means an algebraic tail, integrated on the
-%                 whole line through x = tan(theta).
+%                 whole line with an analytic tail correction.
 %     orders      allowed derivative orders of the L2 penalty
 %     ip0, ip1, ip2
 %                 closed-form L2 inner products of two copies of phi (ip0)

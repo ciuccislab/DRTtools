@@ -34,6 +34,10 @@ function [tau_grid, description] = make_tau_grid(freq, policy)
 %                         mean spacing, and with it the shape factor epsilon
 %                         and the basis width, do not change: only the
 %                         support does (the tau_extension of pyDRTtools).
+%                         Generated grids including any extension may have
+%                         at most 2000 nodes. For a densely measured band,
+%                         a custom_range can keep all the data while
+%                         limiting the size of the basis.
 %                         With 'custom_range' a nonzero value is
 %                         refused, the range being explicit. Invalid values
 %                         raise DRTtools:InvalidTauGridPolicy.
@@ -90,6 +94,13 @@ function [tau_grid, description] = make_tau_grid(freq, policy)
             'instead (got tau_extension %s).'], mat2str(extension));
     end
 
+    limit = tau_node_limit();
+    if any(strcmp(policy.mode, {'reciprocal_frequency', 'characteristic_time'})) && ...
+            numel(freq) > limit
+        error('DRTtools:InvalidTauGridPolicy', ['%s would have %d nodes before ' ...
+            'extension. At most %d are allowed. Use custom_range to fit all ' ...
+            'the data on fewer basis nodes.'], policy.mode, numel(freq), limit);
+    end
     switch policy.mode
         case 'reciprocal_frequency'
             tau_grid = sort(1./freq, 'ascend');
@@ -120,11 +131,11 @@ function [tau_grid, description] = make_tau_grid(freq, policy)
             end
             decades = log10(policy.tau_max_s) - log10(policy.tau_min_s);
             n_taus = max(2, round(decades*policy.points_per_decade)+1);
-            if n_taus > 2000
+            if n_taus > limit
                 % checked before logspace allocates the grid
                 error('DRTtools:InvalidTauGridPolicy', ['custom_range would have %d ' ...
-                    'nodes; at most 2000 are allowed. Narrow the range or lower the ' ...
-                    'points per decade.'], n_taus);
+                    'nodes; at most %d are allowed. Narrow the range or lower the ' ...
+                    'points per decade.'], n_taus, limit);
             end
             tau_grid = logspace(log10(policy.tau_min_s), log10(policy.tau_max_s), n_taus).';
             tau_grid([1, end]) = [policy.tau_min_s, policy.tau_max_s];
